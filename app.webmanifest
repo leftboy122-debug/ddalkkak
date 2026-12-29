@@ -1,0 +1,11 @@
+{
+  "name":"삼국지 · 군웅열전",
+  "short_name":"군웅열전",
+  "display":"standalone",
+  "lang":"ko",
+  "start_url":"./",
+  "scope":"./",
+  "theme_color":"#171511",
+  "background_color":"#10100c",
+  "icons":[{"src":"icon.png","type":"image/png","sizes":"512x512"}]
+}

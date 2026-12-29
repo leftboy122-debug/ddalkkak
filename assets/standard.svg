@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660">
+ <defs>
+  <linearGradient id="flag" x2=".8" y2=".2">
+   <stop stop-color="#2b0c0e"/><stop offset=".37" stop-color="#921c10"/><stop offset=".7" stop-color="#490e0b"/><stop offset="1" stop-color="#ab3215"/>
+  </linearGradient>
+  <linearGradient id="ink" x2="0" y2="1">
+   <stop stop-color="#27191e"/><stop offset=".85" stop-color="#0d0b10"/>
+  </linearGradient>
+  <g id="banner">
+   <path fill="#221217" d="M0 0l4-19 4 19-2 8v308H0L2 8Z"/>
+   <path fill="url(#flag)" d="M5 6Q42-1 85 19T203 30L176 40 220 35Q169 55 136 50L174 56 141 60 147 67 128 69 128 180Q83 179 65 158L87 167 57 148Q27 133 5 141Z"/>
+   <path fill="none" stroke="#de7f37" opacity=".5" stroke-width="2" d="M12 16Q49 12 80 29L119 43V165Q101 166 62 142L12 130Z"/>
+   <path fill="#4b0b0b" d="M6 5Q68 1 126 35Q220 53 278 31Q176 71 124 47Q66 15 6 5M115 91Q183 78 216 94Q138 83 126 110L125 122 115 122M6 127L66 148 32 144 51 155 17 142 5 148Z"/>
+   <!-- Han field standard, cut as brush strokes. -->
+   <path fill="#ebb968" opacity=".8" d="M32 46l15 9-6 6Zm-4 20 13 7-6 6Zm-4 38 17-20-8 30Zm27-46 20 3-1-10 7 3-1 9 10 2 1-8 7 3-3 7 13 4-5 4-9-3-1 5-5-1v-5l-9-2-1 5-5-1v-5l-14-3Zm8 13 40 10-5 16-14-4-1 5 19 5-3 4-16-4-1 4 24 7-4 4-18-5 8 11 18 11-16-2-15-19-7 8-21 1 14-6 8-8-19-5 1-4 21 5v-5l-16-4 1-4 16 4v-5l-12-3Zm7 7 1 7 7 2v-7Zm15 4-1 6 9 2 1-6Z" fill-rule="evenodd"/>
+  </g>
+  <path id="pike" d="M-2 0-4-9 0-29 4-9 2 0 1 128H-2L-1 0M0 6Q12 14 25 12L14 16 9 15 15 21 0 15Z"/>
+  <g id="line">
+   <use href="#pike" transform="translate(0 0) rotate(9)"/>
+   <use href="#pike" transform="translate(14 15) rotate(3)"/>
+   <use href="#pike" transform="translate(32 -6) rotate(-4)"/>
+   <use href="#pike" transform="translate(54 14) rotate(6)"/>
+   <use href="#pike" transform="translate(82 0) rotate(-3)"/>
+   <path d="M-24 111V83L-13 78-10 74-12 71-9 64-6 59-3 64 1 70 1 77 6 82 11 80 10 70 14 63 16 56 20 65 26 72 24 82 37 87 40 74 45 72 44 66 48 58 50 55 54 59 58 68 56 74 69 81 77 75 77 67 84 58 91 71 90 77 104 85V128Z"/>
+  </g>
+  <g id="ranks">
+   <use href="#line"/><use href="#line" transform="translate(108 13) scale(.86)"/><use href="#line" transform="translate(203 -9) scale(1.1)"/>
+  </g>
+ </defs>
+ <g fill="#492326" opacity=".74">
+  <use href="#ranks" transform="translate(0 455) scale(.58)"/>
+  <use href="#ranks" transform="translate(160 468) scale(.58)"/>
+  <use href="#ranks" transform="translate(345 463) scale(.58)"/>
+  <use href="#ranks" transform="translate(516 449) scale(.58)"/>
+  <use href="#banner" transform="translate(575 390) scale(.45) rotate(4)"/>
+  <use href="#banner" transform="translate(127 388) scale(.5) rotate(8)"/>
+  <use href="#ranks" transform="translate(1020 384) scale(.65)"/>
+ </g>
+ <g fill="#24151a">
+  <use href="#banner" transform="translate(1000 300) scale(.62) rotate(8)"/>
+  <use href="#banner" transform="translate(1128 195) scale(.92) rotate(-3)"/>
+  <use href="#banner" transform="translate(53 272) scale(.82) rotate(7)"/>
+  <use href="#ranks" transform="translate(8 405) rotate(5)"/>
+  <use href="#ranks" transform="translate(260 450) scale(.88)"/>
+  <use href="#ranks" transform="translate(499 438) scale(.88)"/>
+  <use href="#ranks" transform="translate(961 386) rotate(-5)"/>
+  <path d="M0 486Q389 592 770 467L1200 438V660H0Z"/>
+ </g>
+ <use href="#banner" transform="translate(921 97) rotate(-5) scale(1.04)"/>
+ <g fill="url(#ink)">
+  <!-- Warhorse on the rise. -->
+  <path d="M663 385L659 376 665 354 679 329 681 323 696 305 693 287 705 296 711 279 717 296 735 292 758 298 788 314 813 336 846 347 898 345Q955 328 975 365Q1004 345 1020 378L1034 407 1049 417 1033 414 1048 425 1067 428Q1036 440 1013 411L1015 422 1005 410 1029 438Q995 430 987 394L981 380 967 413 950 426 967 449 962 472 965 480 944 479 951 466 948 451 920 419 914 435 917 466 911 471 911 483 890 485 900 470 901 444 892 416 883 406Q833 428 798 420L774 475 779 481 773 494 749 495 760 478 769 427 763 414 732 445 728 469 718 473 709 466 716 440 742 394 741 365 733 336 707 353 690 379 677 384 674 392Z"/>
+  <path d="M711 300Q748 271 814 311L776 301 821 321 800 318 833 341 803 329 756 304Z"/>
+  <path d="M694 323Q706 385 792 310" fill="none" stroke="#24151a" stroke-width="3"/>
+  <path d="M682 337Q713 397 795 311" fill="none" stroke="#24151a" stroke-width="2"/>
+  <!-- Lamellar armour and the general's crest. -->
+  <path d="M803 236L811 221 824 216 830 208 835 217 849 224 854 239 849 256 869 263 879 282 872 290 866 308 884 327 914 370 867 373 847 360 836 377 815 401 814 408 783 406 786 400 798 395 810 362 799 352 792 345 802 327 809 307 790 316 777 310 775 299 798 286 801 274 812 261 809 251 804 248 806 243 798 239Z"/>
+  <path d="M825 216Q811 192 840 184Q865 178 905 200L880 193Q902 200 932 197Q916 209 887 205L898 212Q868 198 844 200L867 206Q831 202 835 221Z"/>
+  <path d="M815 244L811 268 797 280 816 272 811 283 827 264ZM838 251Q894 243 913 282Q940 319 1027 297Q980 323 960 316L982 327 959 324 979 340Q942 315 926 326Q894 342 855 304Z"/>
+  <path d="M705 179L709 176 899 435 895 438ZM710 184L693 172 670 125 698 150 695 139 712 150 707 157 714 178Z"/>
+  <path d="M710 178Q734 191 766 177Q758 188 730 191L751 194 723 194 729 207Z"/>
+ </g>
+ <g fill="none" stroke="#e3924d" opacity=".72">
+  <path stroke-width="2.4" d="M666 356L683 324 699 305 694 289M712 295L737 292 762 300M696 312L707 352 690 377M672 352L689 361M742 333L758 370 793 339M801 238L812 222 826 217M786 298L804 284 810 268 828 262M802 327L793 342 803 354M701 171L678 137M708 184L793 298M862 346Q865 391 915 389L921 347"/>
+  <path d="M687 328l7-2 2 3-8 1ZM735 344L759 390 784 362M805 233L846 232M791 299L800 312M838 263Q854 267 851 297M838 268Q854 277 846 302M811 297L834 301M814 306L837 310M818 316L837 318M802 344L818 352M844 357L812 394M873 355Q899 391 917 370"/>
+ </g>
+ <path fill="#100e13" d="M0 494L123 490 252 549 337 532 445 550 513 531 572 533 605 512 682 505 703 491 750 482 795 484 847 463 885 470 919 457 955 466 968 460 1017 464 1056 446 1099 462 1122 444 1200 431V660H0Z"/>
+</svg>

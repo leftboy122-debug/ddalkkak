@@ -1,0 +1,25 @@
+# 비밀번호, API 키, 인증서
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+*secret*
+*credential*
+*password*
+
+# 의존성
+node_modules/
+
+# 100MB 넘는 파일: 현재는 없음. 생기면 아래에 경로를 추가하세요.
+# (Git의 .gitignore는 크기로 거를 수 없습니다.)
+
+# 로컬 도구·OS 파일
+.claude/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
