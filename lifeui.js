@@ -196,7 +196,7 @@ function nextLifeCard(){
       if(T.f!==myForce()||myForce()<0||herePlace()!==to){L.towns[from].men+=men;return next()}
       const {odds}=clash(from,to,men,ids),mates=best(menIn(to,myForce()).filter(i=>i!==lead),9),F={from,to,men,ids:mates,foes:ids,defend:true,led:true}
       lifeAsk(`급보 · ${townName(to)} 침공`,sayBox(ids[0]??20,`${forceName(f)} ${men.toLocaleString('ko')}명이 성문 앞에 진을 쳤다!`)+`<p>아군 ${T.men.toLocaleString('ko')}명 · 함께 싸울 장수 ${mates.length+1}명 · 방비 ${Math.round(T.wall)}</p>`,[
-        ['직접 성벽에 선다','성문을 지키며 서른 날을 버티거나 적 총대장을 물리칩니다',()=>openFight(F,'guard')],
+        ['직접 성벽에 선다','성문을 지키며 서른 날을 버티거나 적 총대장을 물리칩니다',()=>lifePlan(F)],
         ['수비대에 맡긴다',`막아 낼 가망 ${Math.round(100-odds*100)}%`,()=>{const lost=maybe(odds);finishFight({...F,led:false},!lost,lost?.6:.35)}]],true)
     },
     summon(){
@@ -342,9 +342,25 @@ function lifeForce(from,to){
   }
   draw()
 }
+// 군의: who rides with what, and the first idea of the day.
 function lifePlan(F){
-  const plan=(k)=>()=>openFight(F,k)
-  lifeAsk('군의 · 작전',`<p>${townName(F.to)}의 성문이 보이는 언덕에 장수들이 모였습니다.</p>`,[['굳게 나아간다','아군 방어 +10%',plan('guard')],['선봉을 내보낸다','공격 +7% · 사기 +10 · 앞에서 시작',plan('rush')],['화계로 흔든다','화계 성공률 +20%',plan('fire')],['길을 먼저 살핀다','숨은 함정 제거 · 이동 +1',plan('scout')]],true)
+  const ids=[...(F.led?[lead]:[]),...F.ids.filter(i=>i!==lead)].slice(0,12);let plan='guard',arms={...(F.arms||{})}
+  for(const i of ids)arms[i]??=armBest(i)
+  // A siege goes better with one crew of engineers.
+  const smith=!F.defend&&ids.slice(1).sort((a,b)=>aptOf(b,'병기')-aptOf(a,'병기'))[0];if(smith!==undefined&&smith!==false&&ids.length>3&&aptOf(smith,'병기')>=2&&!F.arms)arms[smith]='병기'
+  const plans={guard:['굳게 나아간다','아군 방어 +10%'],rush:['선봉을 내보낸다','공격 +7% · 기력 +10 · 앞에서 시작'],fire:['화계로 흔든다','화계 성공률 +20%'],scout:['길을 먼저 살핀다','숨은 함정 제거 · 이동 +1']}
+  const men=F.defend?state.life.towns[F.to].men:F.men,count=clamp(Math.floor(men/1300),men>1500?2:1,8)
+  const draw=()=>{
+    panel('군의 · 편제',`<p>${townName(F.to)} ${F.defend?'수성':'공략'} · 병력 ${men.toLocaleString('ko')}명 · 부대 ${Math.min(count,Math.max(ids.length,1))}개${ids.length>count?` · 뒤쪽 장수 ${ids.length-count}명은 부장이 됩니다`:''}</p>
+      <div class="lifeArms">${ids.map((i,k)=>`<div class="${k>=count?'aide':''}"><img loading="lazy" src="${face(i)}" alt=""><span><b>${heroes[i].name}</b><small>${k?k>=count?'부장':'부대장':'총대장'} · 무 ${st(i,'force')} 통 ${st(i,'guard')} 지 ${st(i,'wit')}</small></span><div>${Object.keys(warArms).map(a=>`<button data-who="${i}" data-arm="${a}" class="${arms[i]===a?'on':''}" aria-pressed="${arms[i]===a}">${a}<b>${aptWord[aptOf(i,a)]}</b></button>`).join('')}</div></div>`).join('')}</div>
+      <p><small>창 ▸ 기병 ▸ 극 ▸ 창 순으로 강합니다. 병기는 성문과 시설에 강합니다. 적성 B·A·S에 따라 전법 1·2·3개를 씁니다.</small></p>
+      <h4>작전</h4><div class="lifeWorks">${Object.entries(plans).map(([k,[n,d]])=>`<button data-plan="${k}" class="${k===plan?'on':''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><button class="primary" id="planGo">출전</button>`)
+    $('#panel').dataset.locked=1
+    for(const b of document.querySelectorAll('[data-arm]'))b.onclick=()=>{arms[b.dataset.who]=b.dataset.arm;const y=$('#panel').scrollTop;draw();$('#panel').scrollTop=y}
+    for(const b of document.querySelectorAll('[data-plan]'))b.onclick=()=>{plan=b.dataset.plan;const y=$('#panel').scrollTop;draw();$('#panel').scrollTop=y}
+    $('#planGo').onclick=()=>{delete $('#panel').dataset.locked;openFight({...F,arms},plan)}
+  }
+  draw()
 }
 function lifeMove(t){
   const L=state.life,f=myForce(),to=townsOf(f).filter(n=>n!==t),men=menIn(t,f).filter(i=>i!==lead)
@@ -560,7 +576,7 @@ function lifeHelp(){
   <h4>거병</h4>재야에서 명성 150과 금 600이 있으면 깃발을 들 수 있습니다. 주인 없는 도시라면 곧바로 군주가 되고, 아니면 방랑군의 두령이 됩니다. 친밀도 65 이상으로 같은 도시에 있는 재야의 벗과 의형제가 따라옵니다.
   <h4>사람</h4>친밀도 20부터 대련과 설전, 50부터 특기 전수, 60부터 의형제, 75부터 청혼을 할 수 있습니다. 서로 잘 맞는 사람은 더 빨리 친해집니다.
   <h4>일대일 승부와 설전</h4>상대의 몸짓을 보고 다음 수를 짐작합니다. 지력이 높을수록 몸짓이 정확합니다. 첫 번째 수는 두 번째를, 두 번째는 세 번째를, 세 번째는 첫 번째를 이깁니다. 기세 셋이 모이면 필살을 씁니다.
-  <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 육각 전장에서 병력·사기·진형·계략으로 싸우며, 도시의 방비는 성문에, 기술은 공격에, 훈련은 사기에 반영됩니다.
+  <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 육각 전장에서 병기의 전법과 계략, 시설로 싸우며, 도시의 방비는 성문에, 기술은 공격과 건설에, 훈련은 기력에 반영됩니다.
   <h4>에디터</h4>위쪽 ‘에디터’에서 장수·도시·세력·내 자원을 바꾸고 새 장수를 추가할 수 있습니다. ‘편집 전으로’를 누르면 에디터를 열기 전 상태로 돌아갑니다. 바꾼 값은 이 이야기에만 적용됩니다.
   <h4>끝</h4>천하가 통일되면 이야기가 끝나고, 언제든 ‘내 집’에서 은퇴해 평가를 남길 수 있습니다.`)
 }
