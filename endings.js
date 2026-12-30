@@ -16,7 +16,7 @@ const epilogues=[
 function finale(kind){
   if(state.tale)return taleFinale()
   const unity=kind==='unity',name=heroes[lead].name
-  const [title,history,peace]=epilogues[lead]
+  const [title,history,peace]=epilogues[lead]||['이름을 남긴 길','먼 길을 돌아온 장수는 낡은 갑옷을 벗고 처음 떠난 마을의 우물물을 마셨다.','성마다 걸린 깃발을 하나로 거두고, 가장 먼저 집으로 돌아갈 병사들의 명부를 읽었다. 이름을 다 부르는 데 사흘이 걸렸다.']
   const heading=unity?'천하통일 · 태평성대':`${name}전 종장 · ${title}`
   const text=unity?peace:history
   const lines=unity?[

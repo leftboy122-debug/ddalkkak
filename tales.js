@@ -3,7 +3,8 @@
 const taleSide=(t=state?.tale)=>t&&tales[t.id]?.sides[t.side]
 const taleStories=new Map()
 function storyNow(){
-  const t=state?.tale;if(!t)return stories[lead]
+  if(state?.life)return lifeStory
+  const t=state?.tale;if(!t)return storyFor(lead)
   const key=t.id+'.'+t.side;if(taleStories.has(key))return taleStories.get(key)
   const s=taleSide(t),story={base:s.base,team:s.team.split(' ').map(idOf),opening:s.goal,arcs:s.arcs.map(a=>{
     const [head,event,script,join='']=a,[fact,title,crisis,after,rivals='']=head.split('|'),[year,place,task,foe]=fact.split(' '),[before,plan,last]=script.split('==').map(x=>x.trim())
@@ -29,8 +30,8 @@ const talesDone=()=>readSave('chronicle.tales')||{}
 const taleLabel=data=>{const t=tales[data.tale.id];return `${t.name} · ${t.sides[data.tale.side].label}`}
 const taleSaves=()=>Object.entries(tales).flatMap(([id,t])=>Object.keys(t.sides).flatMap(side=>{const data=readSave(taleKey(id,side));return data?.tale?[{id:idOf(t.sides[side].lead),type:'history',data}]:[]}))
 // A hero without a classic art of their own borrows the nearest one under a new name.
-const heroArt=()=>{const a=taleSide()?.art;return a?[a[0],unique[a[1]][1]]:unique[lead]||unique[0]}
-const heroArtKind=()=>taleSide()?.art?.[1]??(lead<unique.length?lead:0)
+const heroArt=()=>{const a=taleSide()?.art;return a?[a[0],unique[a[1]][1]]:unique[lead]||[({군주:'패왕의 기치',창병:'파진일창',기병:'질풍노도',궁병:'천리일시',방패병:'철벽진',책사:'신산귀모'})[heroes[lead].role],unique[heroArtKind()][1]]}
+const heroArtKind=()=>taleSide()?.art?.[1]??(lead<unique.length?lead:({군주:0,창병:1,기병:5,궁병:4,방패병:8,책사:7})[heroes[lead].role])
 const filmKey=part=>`${state.tale.id}-${state.tale.side}-${part}`
 function taleFilm(again){
   if(!state.tale||state.scene||again)return null

@@ -1,6 +1,6 @@
 // Single combat: two mounted officers, played out between the armies. The outcome is settled
 // by their strength before the first charge; the scene only decides how it looks.
-const duelGap=a=>a.force+a.level*2+(gear(a).duel||0)-Math.min(126,80+difficulty()*3)
+const duelGap=a=>sortie==='life'&&chief()?.force?a.force+a.level*2+(gear(a).duel||0)+(a.id===lead&&hasArt(lead,'일기')?12:0)-chief().force-chief().level*2-(gear(heroes[chief().id]||{}).duel||0):a.force+a.level*2+(gear(a).duel||0)-Math.min(126,80+difficulty()*3)
 const duelOdds=a=>{const n=duelGap(a);return n>=25?'압도':n>=8?'우세':n>=0?'호각':n>-15?'열세':'위험'}
 const duelPairs={
   '관우|화웅':['술이 식기 전에 돌아가겠다고 약속하고 왔다.','허풍은 저승에서 떨어라. 내 칼에 이미 장수 넷이 누웠다!'],

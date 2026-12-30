@@ -1,4 +1,4 @@
-const version = '15.6'
+const version = '16.0'
 const cacheName = 'dowon-v'+version+'-classic'
 const art = ['army','earth','ferry','fort','keep','valley','camp']
 const assets = ['./','./index.html','./chronicle.css','./stage.css','./assets/standard.svg','./brush.woff2','./sessions.js','./actors.js','./atlas.js','./campaign.js','./chronicle.js','./domain.js','./figures.js','./theatre.js','./game.js','./battle.js','./myeongjo.woff2','./app.webmanifest','./icon.png',...art.map(id=>`./assets/${id}.webp`)]
@@ -21,6 +21,8 @@ for(let i=0;i<256;i++)if(i<155||i>199&&i<238||i>239)assets.push(`./assets/portra
 for(const name of ['andes','bamboo','blaze','britain','camp','cliff','coast','deck','desert','egypt','ferry','forest','goguryeo','hall','hamlet','harbor','hut','india','inn','jungle','korea','market','maya','moon','night','outback','paddy','palace','persia','plain','pond','prairie','rome','ruin','snow','steppe','storm','study','taiga','tent','tibet','wa','wall'])assets.push(`./assets/top-${name}.webp`)
 // 15.0: scenarios and their films. The rendered pictures live in a cache of their own that outlasts updates.
 assets.push('./film.js','./film.css','./talebook.js','./epic.js','./talemore.js','./tales.js','./plates.js')
+// 16.0: 장수제, the life of a single officer.
+assets.push('./lifebook.js','./life.js','./lifebout.js','./lifeui.js','./life.css')
 const filmCache='chronicle-films-1'
 let fetching=false
 async function keepFilms(list){

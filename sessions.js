@@ -6,17 +6,18 @@ function readSave(key){
 }
 function savedGames(){
   const saves=[]
-  stories.forEach((_,id)=>{
+  officerIds.forEach(id=>{
     for(const type of Object.keys(modeNames)){
       const data=readSave(`chronicle.${id}.${type}`)
       if(data)saves.push({id,type,data})
     }
   })
-  saves.push(...taleSaves())
+  saves.push(...taleSaves(),...lifeSaves())
   return saves.sort((a,b)=>(b.data.savedAt||0)-(a.data.savedAt||0))
 }
 function description({id,type,data}){
-  const chapter=data.tale?(()=>{const keep=state;state=data;const a=storyNow().arcs[data.chapter];state=keep;return a})():stories[id].arcs[data.chapter]
+  if(data.life)return lifeDescription(id,data)
+  const chapter=data.tale?(()=>{const keep=state;state=data;const a=storyNow().arcs[data.chapter];state=keep;return a})():storyFor(id).arcs[data.chapter]
   const position=data.chapterReport?`${chapter.place} 출발 전`:data.battle?`${data.battle.round}턴 전투 중`:data.scene?`이야기 ${data.scene.step+1}`:
     places[data.seat].name+' · '+({inside:'성 안',home:'편성',voyage:'세계 항해'}[data.view]||'천하도')
   return `${data.tale?taleLabel(data):defaults[id].name+'전'} · ${data.tale?chapter?`제${data.chapter+1}전투`:'완결':data.realm?data.owned.length===places.length?'천하통일':'통일전':type==='voyage'?'세계 원정':type==='history'?chapter?`제${data.chapter+1}화`:'완결':'가상'} · ${position}`
@@ -28,17 +29,18 @@ function showTitle(){
   $('#title').hidden=false
   $('#game').hidden=true
   const saves=savedGames()
-  latest=saves.find(s=>state.tale?s.data.tale&&taleLabel(s.data)===taleLabel(state):!s.data.tale&&s.id===lead&&s.type===mode)||saves[0]
+  latest=saves.find(s=>state.life?s.data.life:s.data.life?false:state.tale?s.data.tale&&taleLabel(s.data)===taleLabel(state):!s.data.tale&&s.id===lead&&s.type===mode)||saves[0]
   $('#resume').disabled=!latest
   $('#lastPlay').textContent=latest?description(latest):''
 }
 function resumeGame(){
   stopScene?.()
-  if(mode!=='history')beginRealm()
+  if(mode!=='history'&&!state.life)beginRealm()
   $('#title').hidden=true
   $('#game').hidden=false
   if(state.ending)return finale(state.ending)
   if(state.battle)return restoreBattle(state.battle)
+  if(state.life)return openLife()
   if(!state.scene&&state.view==='inside')return enterCity(state.seat)
   if(!state.scene&&state.view==='home'&&state.preparation){
     const p=state.preparation
@@ -63,6 +65,7 @@ function openSave(record){
   lead=record.id
   mode=record.type
   state=structuredClone(record.data)
+  if(state.life)wakeLife()
   loadOfficers()
   store()
   resumeGame()
@@ -74,7 +77,7 @@ function savePanel(writing){
     const label=i<3?`기록 ${i+1}`:'자동'
     const date=s?.data.savedAt?new Date(s.data.savedAt).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}):''
     return `<button data-slot="${i}" ${!s&&!writing?'disabled':''}>
-      <span>${label}</span>${s?`<img src="${art[s.id]}" alt=""><div>${description(s)}<small>${date}　·　거점 ${s.data.owned.length}</small></div>`:'빈 기록'}</button>`
+      <span>${label}</span>${s?`<img src="${s.data.life?lifeFace(s):art[s.id]}" alt=""><div>${description(s)}<small>${date}${s.data.life?'':'　·　거점 '+s.data.owned.length}</small></div>`:'빈 기록'}</button>`
   }).join('')}</div>`)
   document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.slot
@@ -114,6 +117,7 @@ function initSessions(){
   $('#resume').onclick=()=>openSave(latest)
   $('#loadGame').onclick=()=>savePanel(false)
   initTales()
+  initLifeUI()
   $('#directions').onclick=()=>$('#help').click()
   for(const el of document.querySelectorAll('.openMenu'))el.onclick=gameMenu
   showTitle()

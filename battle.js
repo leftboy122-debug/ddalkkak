@@ -347,6 +347,7 @@ function power(){
   finishAction()
 }
 function difficulty(){
+  if(sortie==='life')return lifePower()
   if(sortie==='world')return worldPower()
   if(state.realm&&sortie!=='practice')return victories()+Math.min(4,Math.floor(state.realm.turn/6))+(warlord()?1:0)
   return sortie==='practice'?0:isStory()?state.tale?6+Math.round(state.chapter*1.6):Math.max(0,state.chapter-(state.ease||0)):Math.min(24,state.owned.length-1)
@@ -394,7 +395,7 @@ function moreFoes(near){
 }
 function start(){
   if(sortie==='conquest'&&!canInvade(selected))return toast('현재 공략할 수 없는 거점입니다.')
-  if(sortie!=='practice'&&sortie!=='relief'){
+  if(sortie!=='practice'&&sortie!=='relief'&&sortie!=='life'){
     if(state.rice<60)return toast('군량 60이 필요합니다. 입성 후 다음 달로 진행하세요.')
     state.rice-=60
     store()
@@ -427,6 +428,7 @@ function start(){
   positions.slice(0,5+Math.min(4,Math.floor(difficulty()/2))).forEach((pos,i)=>units.push(foe(roles[i],pos,!i)))
   if(isStory()&&!state.tale)moreFoes(positions)
   taleRivals()
+  lifeLine()
   if(strategy==='fire')for(const u of units)if(u.enemy)u.hp=Math.ceil(u.max*.85)
   round=1
   active=units[0]
@@ -637,6 +639,7 @@ function result(win){
   delete state.battle
   delete state.preparation
   state.view='world'
+  if(sortie==='life')return lifeResult(win)
   if(sortie==='world')return abroad(win)
   if(!win){
     if(sortie==='relief')advance()
@@ -1031,7 +1034,7 @@ function initBattle(){
     }
   }
   $('#delegate').onclick=()=>delegate(!delegated)
-  $('#retreat').onclick=()=>notice('퇴각할까요?','이미 사용한 군량과 예비병은 돌려받지 못합니다.','퇴각',()=>sortie==='world'?worldResult(false,''):showMap())
+  $('#retreat').onclick=()=>notice('퇴각할까요?','이미 사용한 군량과 예비병은 돌려받지 못합니다.','퇴각',()=>sortie==='life'?result(false):sortie==='world'?worldResult(false,''):showMap())
   $('#pass').onclick=enemies
   $('#field').onclick=async e=>{
     const cell=e.target.closest('.cell')

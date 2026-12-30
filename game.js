@@ -31,9 +31,9 @@ let mode = 'history', lead = 0, state, heroes
 try {
   mode = Object.keys(modeNames).find(k=>k===localStorage.getItem('dowon.mode'))||'history'
   const id = Number(localStorage.getItem('dowon.lead'))
-  if(stories[id]) lead = id
+  if(officerIds.includes(id)) lead = id
 } catch {}
-const saveKey = ()=>state?.tale?taleKey(state.tale.id,state.tale.side):'chronicle.'+lead+'.'+mode
+const saveKey = ()=>state?.life?lifeKey:state?.tale?taleKey(state.tale.id,state.tale.side):'chronicle.'+lead+'.'+mode
 function loadOfficers(){
   // Upgrade both manual and automatic saves. Keep existing edits, pictures and equipment.
   heroes=state.heroes=defaults.map((h,i)=>state.heroes?.[i]??{...h,level:lateOfficers[i]?h.level:mode==='voyage'?20:5,relic:0})
@@ -41,9 +41,9 @@ function loadOfficers(){
 }
 function load(fresh=false) {
   state=null
-  const party = [lead,...stories[lead].team]
+  const party = [lead,...storyFor(lead).team]
   const home=baseCity()
-  state = {gold:900,rice:680,reserve:120,year:stories[lead].arcs[0].year,month:3,chapter:0,epic:1,seat:home,records:[],treasures:[0,1],
+  state = {gold:900,rice:680,reserve:120,year:storyFor(lead).arcs[0].year,month:3,chapter:0,epic:1,seat:home,records:[],treasures:[0,1],
     owned:[home],deployed:[...party],allies:party,upgrades:{[home]:[1,1,1,1,1,1]}}
   if(!fresh)try {
     const saved=JSON.parse(localStorage.getItem(saveKey()))
@@ -86,7 +86,7 @@ function store() {
   try {
     state.savedAt=Date.now()
     localStorage.setItem(saveKey(), JSON.stringify(state))
-    if(!state.tale){
+    if(!state.tale&&!state.life){
       localStorage.setItem('dowon.mode',mode)
       localStorage.setItem('dowon.lead',String(lead))
     }
@@ -160,6 +160,7 @@ $('#help').onclick = () => notice('도움말',`
   <h4>세계 원정</h4>천하통일 뒤나 새 게임의 ‘세계 원정’에서 배와 말로 온 세상을 다닙니다. 물자를 싣고 항구를 눌러 항로를 정하세요. 특산물을 사고팔고, 소문을 모아 유적과 유물을 찾고, 군주를 알현해 친교를 쌓습니다.
   <h4>나라와의 전쟁</h4>항구에서 선전포고를 하면 외곽 성을 차례로 빼앗고 도읍을 공략할 수 있습니다. 빼앗은 나라에는 총독을 두고 세금과 민심을 다스리세요. 주둔군이 적으면 이웃 나라가 되찾으러 옵니다.
   <h4>이야기 속 선택</h4>대화 중 답을 고르면 자원·도구·친밀도와 합류 인물이 달라질 수 있습니다. 건너뛰어도 고를 순간에는 멈춥니다. 놓친 인물은 주막이나 인재 등용에서 다시 만날 수 있습니다.
+  <h4>장수제</h4>새 게임의 가상 모드에서 장수제를 고르면 장수 한 사람의 일생을 삽니다. 재야에서 시작해 출사하고, 공을 세우고, 벗을 사귀고, 스스로 깃발을 들 수도 있습니다.
   <h4>시나리오</h4>시작 화면의 시나리오에서 열두 전쟁 가운데 하나와 진영을 고릅니다. 전투 사이와 마지막에 이야기 영상이 나오고, 결말은 진영마다 다릅니다. 영상은 화면을 누르면 다음 장면으로 넘어갑니다.<h4>천하통일</h4>가상 모드 또는 열전 완결 후 군략에서 각 주의 본영으로 진군하세요. 한 거점이라도 보유한 주의 본영을 함락하면 그 주 전체가 항복합니다. 적군은 매달 확장하며 3개월마다 접경지를 노립니다. 직접 수성하거나 원군·휴전·태수·성벽으로 대비하세요.
   <h4>저장 · 아이폰</h4>☰ 메뉴에서 현재 상황을 세 칸에 나눠 저장하거나 불러올 수 있습니다. 열전 대화와 아군 행동 후에는 자동 저장됩니다. Safari 공유 메뉴에서 홈 화면에 추가할 수 있으며 홈 화면 앱의 저장 공간은 별도일 수 있습니다.`)
 
@@ -468,6 +469,6 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol!
     })
     return navigator.serviceWorker.ready
   }).then(()=>{
-    status.textContent='✓ 15.6 · 오프라인 준비 완료'
+    status.textContent='✓ 16.0 · 오프라인 준비 완료'
   }).catch(failed)
 }

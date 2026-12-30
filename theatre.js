@@ -502,7 +502,7 @@ function continueStory(step=0){
   },step)
 }
 function freeCampaign(step=0){
-  const companion=stories[lead].team[0]
+  const companion=storyFor(lead).team[0]
   playScene(`가상 열전 · ${heroes[lead].name}의 깃발`,[
     ['keep',null,`${places[baseCity()].name}의 성루에 홀로 깃발이 올랐다. 제후들의 사자들은 떠나고, 탁자 위에는 누구의 인장도 찍히지 않은 지도가 남았다.`],
     ['court',companion,'어느 쪽에도 답을 보내지 않으셨군요. 동맹 없이 이 작은 성 하나로 어찌 버티실 생각입니까?',[[lead,36,60],[companion,63,60]]],
@@ -517,7 +517,7 @@ function journal(){
     <p>${mode==='history'?`열전 ${state.chapter} / ${storyNow().arcs.length}화 · `:''}거점 ${state.owned.length} · 장수 ${state.allies.length}명</p></div>
     ${mode==='history'&&!currentArc()?'<button class="plan" data-ending="story">열전 결말 다시 보기</button>':''}
     ${unified()?'<button class="plan" data-ending="unity">천하통일 결말 다시 보기</button>':''}
-    ${mode==='history'&&!state.tale&&stories[lead].acts?`<h4>열전의 길</h4>${stories[lead].acts.map((_,i)=>{const a=actAt(lead,stories[lead].acts[i][1]),n=a.to-a.from,k=Math.max(0,Math.min(n,state.chapter-a.from));return `<p>${k===n?'✓':k||state.chapter===a.from?'›':'·'} 제${a.n}부 ${a.title} <small>${k} / ${n}</small></p>`}).join('')}`:''}
+    ${mode==='history'&&!state.tale&&stories[lead]?.acts?`<h4>열전의 길</h4>${stories[lead].acts.map((_,i)=>{const a=actAt(lead,stories[lead].acts[i][1]),n=a.to-a.from,k=Math.max(0,Math.min(n,state.chapter-a.from));return `<p>${k===n?'✓':k||state.chapter===a.from?'›':'·'} 제${a.n}부 ${a.title} <small>${k} / ${n}</small></p>`}).join('')}`:''}
     ${items.map(r=>`<h4>${r.title}</h4><p>${r.note}</p>`).join('')||'<p>첫 전투를 마치면 이곳에 전과가 기록됩니다.</p>'}`)
   for(const b of document.querySelectorAll('[data-ending]'))b.onclick=()=>{$('#panel').close();finale(b.dataset.ending)}
 }

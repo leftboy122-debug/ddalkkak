@@ -1,10 +1,14 @@
 const folkModels={200:11,201:24,202:8,203:25,204:19,205:6,206:19,207:20,208:22,209:19}
+// An officer of the player's own making wears someone else's armour.
+const bodyOf=id=>id===300?state?.life?.me.look??0:id
 function modelId(id){
+  id=bodyOf(id)
   return reinforcements[id-firstNewOfficer]?.[5]??folkModels[id]??id
 }
 // The body an officer wears in three dimensions: everyone past the first eighteen has a suit of their own.
-const castId=id=>reinforcements[id-firstNewOfficer]?1000+id:modelId(id)
+const castId=(id,b=bodyOf(id))=>b!==id?castId(b):reinforcements[id-firstNewOfficer]?1000+id:modelId(id)
 function figureId(u){
+  if(u.id===300)u={...u,id:bodyOf(300)}
   return u.enemy&&(!u.boss||u.regional)?({궁병:17,창병:20,기병:15,방패병:16,책사:14})[u.role]??18:reinforcements[u.id-firstNewOfficer]&&(u.role==='기병')===(reinforcements[u.id-firstNewOfficer][1]==='기병')?1000+u.id:modelId(u.id)
 }
 const unitArt=u=>`assets/unit-${u.role==='기병'?'h':''}${figureId(u)}.webp`

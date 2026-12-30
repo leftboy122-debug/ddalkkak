@@ -214,8 +214,8 @@ const storyDestination = ()=>mode==='history'&&!state.realm&&currentArc()?cityId
 const storyObjective = a=>a.task==='방어'?`${a.foe} 방어전 · 주인공 5턴 생존`:
   a.task==='돌파'?`${a.foe} 포위망 돌파 · 북쪽 깃발 도달`:`적장 ${a.foe} 격파`
 const isStory = ()=>sortie==='story' && !!currentArc()
-const defenseMission = ()=>sortie==='relief'||siege()?.kind==='guard'||isStory()&&currentArc().task==='방어'
-const mission = ()=>isStory()?currentArc().title:sortie==='world'?worldTitle():places[selected].name+(sortie==='practice'?' 훈련전':sortie==='relief'?' 수성전':isCapital(selected)?' 결전':' 공략전')
+const defenseMission = ()=>sortie==='relief'||lifeDefending()||siege()?.kind==='guard'||isStory()&&currentArc().task==='방어'
+const mission = ()=>isStory()?currentArc().title:sortie==='life'?lifeFightTitle():sortie==='world'?worldTitle():places[selected].name+(sortie==='practice'?' 훈련전':sortie==='relief'?' 수성전':isCapital(selected)?' 결전':' 공략전')
 const goal = ()=>defenseMission()?'주인공 생존 5턴 또는 적 전멸':isStory()&&currentArc().task==='돌파'?'주인공이 북쪽 깃발에 도달하거나 적 전멸':'적장 격파 · 주인공 생존'
 const earning = ()=> (sortie==='practice'?160:460)+bonus(2)*18
 const modeNames={history:'사실',fiction:'가상',voyage:'세계'}
@@ -223,6 +223,7 @@ const modeNames={history:'사실',fiction:'가상',voyage:'세계'}
 const rosterIds=()=>officerIds.concat(state.allies.filter(i=>lateOfficers[i]))
 let selected,sortie='practice',strategy='guard'
 function panel(title,html){
+  delete $('#panel').dataset.locked
   $('#panelTitle').textContent=title
   $('#panelBody').innerHTML=html
   if(!$('#panel').open)$('#panel').showModal()
@@ -231,9 +232,10 @@ function panel(title,html){
 function viewScreen(id){
   leaveCity()
   if(id!=='voyage')closeSea()
+  if(id!=='life')leaveLife()
   state.view=id
   for(const el of document.querySelectorAll('main'))el.hidden=el.id!==id
-  $('#tabs').hidden=$('header').hidden=id==='battle'||id==='voyage'
+  $('#tabs').hidden=$('header').hidden=id==='battle'||id==='voyage'||id==='life'
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===id))
   updateHUD()
 }
@@ -243,6 +245,7 @@ function showFunds(el){
   el.innerHTML=stocks.map(([key,label])=>`<span>${label} <b>${state[key].toLocaleString('ko')}</b></span>`).join('')
 }
 function updateHUD(){
+  if(state.life)return showFunds($('#gold'))
   $('#tabs button:last-child').textContent=state.realm?unified()?'원정':state.realm.raid?'급보':'군략':'열전'
   showFunds($('#gold'))
   $('#scenario').innerHTML=`<img alt=""><div>${state.tale?tales[state.tale.id].name:heroes[lead].name+'전'} ▾<small>${state.tale?taleSide().label:modeNames[mode]} · ${state.month}월</small></div>`
@@ -253,10 +256,11 @@ function scenarios(type=mode,fresh=false){
   panel(fresh?'새 게임 · 주인공 선택':'군웅열전',`<div class="modes"><button data-type="history" class="${type==='history'?'on':''}">사실 모드</button>
     <button data-type="fiction" class="${type==='fiction'?'on':''}">가상 모드</button>
     <button data-type="voyage" class="${type==='voyage'?'on':''}">세계 원정</button></div>
-    <p>${type==='history'?'장수별 열전과 결말 · 완결 후 통일전 가능':type==='voyage'?'천하통일을 마친 뒤 배와 말로 스물다섯 나라를 찾아가는 항해':'13주 쟁패 · 외교와 수성, 본영 공략으로 천하통일'} · 인물과 모드별 자동 저장</p>
-    <div class="choices">${stories.map((s,i)=>`<button data-lead="${i}" class="${i===lead&&type===mode?'on':''}">
-    <img src="${art[i]}" alt="">${defaults[i].name}전<small>${s.base} · ${type==='history'?s.arcs.length+'화':type==='voyage'?'세계 원정':unique[i][0]}</small></button>`).join('')}</div>`)
+    ${type==='fiction'?lifeDoor:''}<p>${type==='history'?'장수별 열전과 결말 · 완결 후 통일전 가능':type==='voyage'?'천하통일을 마친 뒤 배와 말로 스물다섯 나라를 찾아가는 항해':'천하쟁패 · 외교와 수성, 본영 공략으로 13주를 통일 · 주인공 '+officerIds.length+'명'} · 인물과 모드별 자동 저장</p>
+    ${type==='fiction'?leadSearch:''}<div class="choices">${(type==='fiction'?officerIds:stories.map((_,i)=>i)).map(i=>[storyFor(i),i]).map(([s,i])=>`<button data-lead="${i}" class="${i===lead&&type===mode?'on':''}">
+    <img loading="lazy" src="${art[i]}" alt="">${defaults[i].name}전<small>${s.base} · ${type==='history'?s.arcs.length+'화':type==='voyage'?'세계 원정':unique[i]?.[0]||defaults[i].role}</small></button>`).join('')}</div>`)
   document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>scenarios(b.dataset.type,fresh))
+  if(type==='fiction')wireFiction()
   document.querySelectorAll('[data-lead]').forEach(b=>b.onclick=()=>{
     const id=+b.dataset.lead
     const begin=()=>{
