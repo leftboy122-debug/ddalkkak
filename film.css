@@ -1,0 +1,36 @@
+#film{position:fixed;inset:0;z-index:70;background:#000;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:opacity .25s;font-family:var(--serif,serif)}
+#film.leave{opacity:0}
+#film canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .12s}
+#film.dark canvas{opacity:0}
+.filmFlash{position:absolute;inset:0;background:#fff4dc;opacity:0;pointer-events:none}
+.filmBar{position:absolute;left:0;right:0;display:flex;align-items:center;background:#000;z-index:2}
+.filmBar.top{top:0;justify-content:space-between;gap:12px;min-height:9.5vh;padding:max(6px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 4px max(18px,env(safe-area-inset-left));color:#d9bd84;font:800 15px var(--serif,serif);letter-spacing:.08em}
+.filmBar.low{bottom:0;gap:14px;min-height:max(15vh,86px);padding:10px max(24px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.filmBar.low img{flex:none;width:clamp(54px,9vh,84px);aspect-ratio:1/1.08;object-fit:cover;object-position:top;border:2px solid #b98f4c;border-radius:4px}
+.filmBar.low img[hidden]{display:none}
+.filmBar.low p{flex:1;margin:0;max-width:1000px;font:700 clamp(16px,1.65vw,23px)/1.55 var(--serif,serif);word-break:keep-all;color:#fff}
+.filmBar.low p b{display:block;color:#f0c86f;font-size:.82em;letter-spacing:.08em}
+.filmBar.low.tale{justify-content:center;text-align:center}
+.filmBar.low.tale p{flex:none;color:#f4e6c8}.filmBar.low.tale p b{display:none}
+#film .filmSkip{min-height:40px;padding:0 16px;background:none;border:1px solid #8f7748;border-radius:99px;color:#f3dfb4;font:800 14px var(--serif,serif);box-shadow:none;text-shadow:none}
+.filmVeil{position:absolute;inset:0;z-index:3;display:grid;place-content:center;gap:12px;text-align:center;background:#000;transition:opacity .45s}
+.filmVeil b{font:400 clamp(38px,7vw,84px)/1.1 Brush,var(--serif,serif);color:#ffe3a6;word-break:keep-all;padding:0 16px}.filmVeil small{color:#b9a37a;font-size:14px}
+.filmVeil.gone:not(.on){opacity:0;pointer-events:none}.filmVeil.gone small{display:none}
+.filmVeil.gone b{display:none}
+.filmLine{position:absolute;left:0;bottom:0;height:2px;background:#c9973f;z-index:4;width:0}
+@media(max-aspect-ratio:1/1){.filmBar.low{min-height:21vh;align-items:flex-start;padding-top:16px}.filmBar.top{min-height:max(9vh,calc(env(safe-area-inset-top) + 50px))}}
+/* Choosing a scenario */
+.taleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0}
+.taleCard{position:relative;display:grid!important;grid-template-columns:1fr;align-content:end;min-height:132px;padding:0!important;overflow:hidden;text-align:left!important;border:1px solid #7f838e;background:#1b1410!important}
+.taleCard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
+.taleCard span{position:relative;padding:30px 12px 9px;background:linear-gradient(transparent,#120b07e8 58%);color:#fff;font:800 19px/1.25 var(--serif);text-shadow:0 1px 3px #000}
+.taleCard small{display:block;margin-top:2px;color:#f0d9a4;font:700 13px/1.45 var(--serif)}
+.taleCard em{position:absolute;right:8px;top:8px;padding:2px 9px;background:#a42516;border:1px solid #ffd98a;color:#fff3cf;font:800 12px var(--serif);font-style:normal}
+.taleSides{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.taleSide{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:10px;border:1px solid #7f838e;background:linear-gradient(#fff,#e9e6dc);color:#24180c}
+.taleSide>img{width:92px;aspect-ratio:.92;object-fit:cover;object-position:top}
+.taleSide b{font:800 19px var(--serif);color:#7a1d10}.taleSide p{margin:3px 0 6px;font:700 14px/1.55 var(--serif)}
+.taleSide small{display:block;color:#5b4a34;font-size:12.5px;line-height:1.5}
+.taleSide .modes{grid-column:1/-1;margin:0}
+#film canvas[hidden]{display:none}#film .filmAir{pointer-events:none}
+@media(max-aspect-ratio:1/1){#film .filmPlate,#film .filmAir{top:9vh;height:70vh}}
