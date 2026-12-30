@@ -21,8 +21,8 @@ const forceName=f=>f<0?'주인 없음':heroes[forceOf(f).lord].name+'군'
 const townsOf=f=>state.life.towns.flatMap((t,i)=>t.f===f?[i]:[])
 function st(id,key){
   if(key==='force'||key==='guard')return heroes[id][key]
-  const base=id===customId?state.life.me.base:lifeStats[defaults[id].name]
-  return Math.min(100,base[{wit:0,rule:1,charm:2}[key]]+(id===lead?state.life.me.plus[key]||0:0))
+  const base=id===customId?state.life.me.base:state.life.extra?.[id]?.base||lifeStats[defaults[id].name]
+  return Math.min(100,(state.life.edit?.[id]?.[key]??base[{wit:0,rule:1,charm:2}[key]])+(id===lead?state.life.me.plus[key]||0:0))
 }
 const manRank=id=>lifeMerit.findLastIndex(n=>manOf(id).m>=n)
 const manHash=(id,n)=>((id+3)*7919+n*104729>>>3)%997
@@ -30,6 +30,8 @@ const artNames=Object.keys(lifeArts)
 function artsOf(id){
   if(id===lead)return state.life.me.arts
   if(id===customId)return []
+  if(state.life.edit?.[id]?.arts)return state.life.edit[id].arts
+  if(state.life.extra?.[id])return state.life.extra[id].arts
   // Everyone else is born to one or two talents that suit their best sides.
   const fit=artNames.map((a,i)=>[a,st(id,lifeArts[a][1])+manHash(id,i)%22]).sort((x,y)=>y[1]-x[1])
   return [fit[0][0],...(fit[1][1]>98?[fit[1][0]]:[])]
@@ -92,6 +94,7 @@ function beginLife(era,id,custom){
   state={life:{v:1,era,hero:id,turn:0,later:e.later.map(g=>({year:g.year,town:g.town,men:g.men.map(rosterId)})),forces:[],towns:[],men:{},queue:[],news:[],log:[],fight:null,
       me:{ap:6,fame:{valor:0,letters:0,virtue:0,villain:0},xp:{},plus:{},arts:[],gifts:{명주:1},task:null,wins:0,duels:0,debates:0,errands:0,cities:0,seen:[],band:0,...(custom?{base:custom.base,look:custom.look,woman:custom.woman}:{})}},
     gold:500,rice:0,reserve:0,year:e.year,month:3,chapter:0,seat:lifeTowns[0].place,records:[],treasures:[0],owned:[],deployed:[id],allies:[id],upgrades:{},sworn:[],spouses:[],intro:true,view:'life'}
+  clearCustom()
   if(custom)dressCustom(custom.look,custom.name)
   loadOfficers()
   if(custom)Object.assign(heroes[customId],{name:custom.name,role:custom.role,force:custom.force,guard:custom.guard})
@@ -124,8 +127,10 @@ function beginLife(era,id,custom){
 }
 const bornArts=id=>{const keep=lead;lead=-1;const a=artsOf(id);lead=keep;return a}
 // A custom officer borrows a face and a body from the gallery.
-function dressCustom(look,name){defaults[customId]={name:name||'신장수',role:'창병',level:5,hp:90,force:70,guard:70,move:3};art[customId]=art[look];factions[customId]='재야'}
-function wakeLife(){const me=state.life.me;if(lead===customId)dressCustom(me.look,state.heroes?.[customId]?.name)}
+function dressCustom(look,name,id=customId){defaults[id]={name:name||'신장수',role:'창병',level:5,hp:90,force:70,guard:70,move:3};art[id]=art[look];factions[id]='재야'}
+// Invented officers belong to one save only, so the gallery is cleared before another is opened.
+function clearCustom(){if(defaults.length>customId)defaults.length=customId}
+function wakeLife(){clearCustom();if(lead===customId)dressCustom(state.life.me.look,state.heroes?.[customId]?.name);for(const [id,x] of Object.entries(state.life.extra||{}))dressCustom(x.look,state.heroes?.[id]?.name,+id)}
 const lifeLog=text=>{state.life.log.push({y:state.year,m:state.month,text});if(state.life.log.length>220)state.life.log.splice(1,1)}
 const news=(text,big)=>state.life.news.push({text,big:!!big})
 // ---------- posts ----------

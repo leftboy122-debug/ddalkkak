@@ -73,10 +73,11 @@ function lifePeople(era){
   draw()
 }
 const makerPool=360
-function lifeMaker(era){
+// With add, the finished officer joins the present world instead of starting a new life.
+function lifeMaker(era,add){
   const v={force:72,guard:72,wit:72,rule:72,charm:72},looks=[...officerIds,200,201,202,205,207,209]
   let look=57
-  panel('새 장수 만들기',`<div class="modes"><button id="makerBack">인물 고르기로</button><button id="makerDice">무작위</button></div>
+  panel(add?'에디터 · 새 장수 추가':'새 장수 만들기',`<div class="modes"><button id="makerBack">${add?'에디터로':'인물 고르기로'}</button><button id="makerDice">무작위</button></div>
     <div class="maker"><img id="makerFace" alt="초상"><div><label>이름 <input id="makerName" maxlength="5" value="이한" autocomplete="off"></label>
       <label>성별 <select id="makerSex"><option value="m">남</option><option value="f">여</option></select></label>
       <label>병종 <select id="makerRole">${Object.keys(classes).map(r=>`<option ${r==='창병'?'selected':''}>${r}</option>`).join('')}</select></label>
@@ -84,13 +85,13 @@ function lifeMaker(era){
       <label>시작 도시 <select id="makerTown">${lifeTowns.map((t,i)=>`<option value="${i}" ${t.name==='낙양'?'selected':''}>${t.name}</option>`).join('')}</select></label></div></div>
     <p id="makerLeft" role="status"></p><div id="makerStats">${Object.entries(lifeStat).map(([k,n])=>`<label>${n}<input type="range" min="30" max="98" data-k="${k}"><b></b></label>`).join('')}</div>
     <h4>얼굴</h4><div id="makerFaces">${looks.map(i=>`<button data-look="${i}"><img loading="lazy" src="${art[i]}" alt="${defaults[i]?.name||npcNames[i]}"></button>`).join('')}</div>
-    <button class="primary" id="makerGo">재야에서 시작</button>`)
+    <button class="primary" id="makerGo">${add?'천하에 추가':'재야에서 시작'}</button>`)
   const draw=()=>{
     const left=makerPool-Object.values(v).reduce((a,b)=>a+b)
-    $('#makerLeft').textContent=`남은 능력 ${left} (합계 ${makerPool}까지)`;$('#makerLeft').classList.toggle('over',left<0)
+    $('#makerLeft').textContent=add?`능력 합계 ${makerPool-left} · 제한 없음`:`남은 능력 ${left} (합계 ${makerPool}까지)`;$('#makerLeft').classList.toggle('over',!add&&left<0)
     for(const i of document.querySelectorAll('#makerStats input')){i.value=v[i.dataset.k];i.nextElementSibling.textContent=v[i.dataset.k]}
     $('#makerFace').src=art[look];for(const b of $('#makerFaces').children)b.classList.toggle('on',+b.dataset.look===look)
-    $('#makerGo').disabled=left<0||!$('#makerName').value.trim()
+    $('#makerGo').disabled=!add&&left<0||!$('#makerName').value.trim()
   }
   $('#makerStats').oninput=e=>{v[e.target.dataset.k]=+e.target.value;draw()}
   $('#makerName').oninput=draw
@@ -101,9 +102,11 @@ function lifeMaker(era){
     $('#makerName').value=anyOf([...'강권남류문백서송신안양연오윤임정진하한'])+anyOf($('#makerSex').value==='f'?['서연','설','채운','소하','영','란']:['무진','한','도윤','검','서','태강','윤'])
     $('#makerRole').value=anyOf(Object.keys(classes));$('#makerArt').value=anyOf(artNames);draw()
   }
-  $('#makerBack').onclick=()=>lifePeople(era)
+  if(add)$('#makerTown').value=herePlace()
+  $('#makerBack').onclick=()=>add?lifeEditor('men'):lifePeople(era)
   $('#makerGo').onclick=()=>{
     const custom={name:$('#makerName').value.replace(/[<>&"'`]/g,'').trim()||'무명',look,woman:$('#makerSex').value==='f',role:$('#makerRole').value,art:$('#makerArt').value,town:+$('#makerTown').value,force:v.force,guard:v.guard,base:[v.wit,v.rule,v.charm]}
+    if(add)return add(custom)
     lifeStart(era,()=>{beginLife(era,customId,custom);resumeGame()})
   }
   draw()
@@ -126,7 +129,7 @@ function renderLife(){
   el.innerHTML=`<div class="lifeTop"><button id="lifeMe"><img src="${face(lead)}" alt=""><span><b>${heroes[lead].name}</b><small>${forceDot(f)}${f<0?'':forceName(f)+' '}${s}${f>=0?' · '+lifeRanks[manRank(lead)]:''}</small></span></button>
       <div class="lifeDate"><b>${state.year}년 ${state.month}월</b><small aria-label="행동력 ${me.ap}">행동력 <i>${ap}</i></small></div>
       <div class="lifeGold"><small>금</small><b>${state.gold.toLocaleString('ko')}</b></div>
-      <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>${lifeMapOpen?'도시':'지도'}</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
+      <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>${lifeMapOpen?'도시':'지도'}</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeEdit">${toolIcon('scroll')}<span>에디터</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
     <div class="lifeStage">${lifeMapOpen?'<div id="lifeAtlas"></div>':`<div class="lifeCity"><img class="lifeSet" src="assets/iso-city.webp" alt="">
       <div class="lifePlate"><b>${townName(t)}</b><span>${forceDot(T.f)}${forceName(T.f)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</span><small>병력 ${T.men.toLocaleString('ko')} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</small></div>
       ${lifeSpots.map(([k,n,d,x,y])=>`<button class="lifeSpot" data-spot="${k}" style="left:${x}%;top:${y}%"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}</div>
@@ -137,6 +140,7 @@ function renderLife(){
   $('#lifePowers').onclick=lifePowers
   $('#lifeMenu').onclick=()=>{gameMenu();const b=document.createElement('button');b.textContent='은퇴하고 전기를 남긴다';b.onclick=lifeRetire;$('#panelBody .saves').append(b)}
   $('#lifeHelp').onclick=lifeHelp
+  $('#lifeEdit').onclick=()=>lifeEditor()
   $('#lifeNext').onclick=()=>me.ap>2?notice('다음 달로',`행동력이 ${me.ap} 남았습니다. 쓰지 않은 행동력은 사라집니다.${me.task&&lifeWorks[me.task.kind]?'<br>임무에 모두 쓰고 넘어갈 수도 있습니다.':''}`,me.task&&lifeWorks[me.task.kind]&&inMyTown()?'임무에 쓰고 넘기기':'그냥 넘기기',()=>{if(me.task&&lifeWorks[me.task.kind]&&inMyTown())while(me.ap>0&&me.task)workOnce(me.task.kind);lifeNextMonth()}):lifeNextMonth()
   if($('#lifeTask'))$('#lifeTask').onclick=()=>lifeWorks[me.task.kind]?lifeHall():lifeDone('맡은 임무',`<p>${me.task.title}</p><p>${{recruit:'주점과 저택가에서 재야 장수를 만나 등용하세요.',battle:'출진령에 응하거나, 태수 이상이면 관청에서 출진하세요.'}[me.task.kind]}</p>`)
   if(lifeMapOpen)drawLifeMap()
@@ -400,7 +404,7 @@ function lifeHomes(back){
   panel(`${townName(t)} 저택가`,`<img class="lifeScene" src="assets/top-hut.webp" alt=""><p>이 도시에 머무는 장수 ${ids.length}명 · 한 번 찾아가는 데 행동력 1</p><div class="lifePeople">${ids.map(i=>`<button data-man="${i}"><img loading="lazy" src="${face(i)}" alt=""><span><b>${heroes[i].name}</b><small>${forceDot(manOf(i).f)}${manOf(i).f<0?'재야':forceName(manOf(i).f)+' '+statusOf(i)}</small>${bondBar(i)}<small>${bondName(i)} ${bondOf(i)}</small></span></button>`).join('')||'<p>지금은 아무도 없습니다. 다른 도시로 가 보세요.</p>'}</div>`)
   for(const b of document.querySelectorAll('.lifePeople [data-man]'))b.onclick=()=>lifeVisit(+b.dataset.man)
 }
-const lifeWoman=i=>i===customId?!!state.life.me.woman:isWoman(i)
+const lifeWoman=i=>i===customId?!!state.life.me.woman:state.life.extra?.[i]?!!state.life.extra[i].woman:isWoman(i)
 function lifeVisit(i,note=''){
   const me=state.life.me,m=manOf(i),b=bondOf(i),talked=me.talked?.includes(i),free=m.f<0,f=myForce(),h=heroes[i]
   const line=b>=60?anyOf(lifeWarm):b<12?anyOf(lifeCold):anyOf(lifeTalk[h.role]).replace('{me}',heroes[lead].name)
@@ -490,7 +494,8 @@ function lifeSheet(i,back){
     ${Object.entries(lifeStat).map(([k,n])=>`<div class="stat"><span>${n}</span><i style="--fill:${st(i,k)}%"></i><b>${st(i,k)}</b></div>`).join('')}
     <h4>특기</h4><p>${artsOf(i).map(a=>`<b>${a}</b> ${lifeArts[a][0]}`).join('<br>')||'없음'}</p><p>장비 · ${relics[h.relic||0]}</p>
     ${own?`<h4>명성 ${fameOf()} · ${fameTitle()}</h4><div class="lifeStats"><span>무명 <b>${fame.valor}</b></span><span>문명 <b>${fame.letters}</b></span><span>덕망 <b>${fame.virtue}</b></span><span>악명 <b>${fame.villain}</b></span></div>
-      ${m.f>=0?`<p>공적 ${m.m}${manRank(i)<8?` / 다음 품계 ${lifeMerit[manRank(i)+1]}`:''} · 전투 ${me.wins}승 · 일대일 ${me.duels}승 · 설전 ${me.debates}승</p>`:''}`:''}${back?'<button class="plan" id="sheetBack">돌아간다</button>':''}`)
+      ${m.f>=0?`<p>공적 ${m.m}${manRank(i)<8?` / 다음 품계 ${lifeMerit[manRank(i)+1]}`:''} · 전투 ${me.wins}승 · 일대일 ${me.duels}승 · 설전 ${me.debates}승</p>`:''}`:''}<button class="plan" id="sheetEdit">에디터로 편집</button>${back?'<button class="plan" id="sheetBack">돌아간다</button>':''}`)
+  $('#sheetEdit').onclick=()=>{editSnap();lifeEditMan(i)}
   if(back)$('#sheetBack').onclick=back
 }
 function lifeFolk(){
@@ -557,5 +562,6 @@ function lifeHelp(){
   <h4>사람</h4>친밀도 20부터 대련과 설전, 50부터 특기 전수, 60부터 의형제, 75부터 청혼을 할 수 있습니다. 서로 잘 맞는 사람은 더 빨리 친해집니다.
   <h4>일대일 승부와 설전</h4>상대의 몸짓을 보고 다음 수를 짐작합니다. 지력이 높을수록 몸짓이 정확합니다. 첫 번째 수는 두 번째를, 두 번째는 세 번째를, 세 번째는 첫 번째를 이깁니다. 기세 셋이 모이면 필살을 씁니다.
   <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 병력 차이는 부대 체력에, 도시의 기술과 훈련은 공격과 방어에 반영됩니다.
+  <h4>에디터</h4>위쪽 ‘에디터’에서 장수·도시·세력·내 자원을 바꾸고 새 장수를 추가할 수 있습니다. ‘편집 전으로’를 누르면 에디터를 열기 전 상태로 돌아갑니다. 바꾼 값은 이 이야기에만 적용됩니다.
   <h4>끝</h4>천하가 통일되면 이야기가 끝나고, 언제든 ‘내 집’에서 은퇴해 평가를 남길 수 있습니다.`)
 }

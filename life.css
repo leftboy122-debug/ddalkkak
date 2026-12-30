@@ -104,3 +104,11 @@
 #panel:has(#lifeBout){transform:none}
 #lifeGrid .on small,.lifeWorks .on small,.lifeChips .on small{color:#dbe3ff}
 @media(max-height:480px){.boutSide{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left}.boutSide img{grid-row:1/3;width:84px;height:96px}.boutTop small{margin-left:12px}.boutSay{min-height:0}#lifeBout{gap:5px 20px;padding-block:5px}}
+/* editor */
+.editNum{display:grid;grid-template-columns:6.4em minmax(0,1fr) 5.6em;gap:8px;align-items:center;min-height:44px}.editNum input{width:100%;min-width:0}
+.editPick{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;align-items:center;margin:5px 0}.editPick select,.editPick input{width:100%;min-width:0;min-height:42px}
+.editHead{display:flex;gap:12px}.editHead>img{width:104px;aspect-ratio:.82;object-fit:cover;object-position:top;border:1px solid #20304e;align-self:start}.editHead>div{flex:1;min-width:0}.editHead .modes{margin:5px 0}
+.editKeys{position:sticky;bottom:-12px;background:#f1f2f5;padding:8px 0;margin:8px 0 0;z-index:2}
+#edArts button{padding:4px 9px;display:block;line-height:1.25;text-align:left}#edArts small{display:block}
+#edFind{width:100%;margin:4px 0}#edArts .on small,#edPacts .on{color:#fff}
+.modes:has([data-tab]){grid-template-columns:repeat(4,1fr)}
