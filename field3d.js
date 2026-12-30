@@ -84,7 +84,7 @@ const field3D=(()=>{
       done(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('paint',new T.Float32BufferAttribute(col,4));g.setIndex(idx);return g}}
     return o}
   // Painted vertices; the fourth channel says how much of the colour belongs to the owner.
-  const solidVert=`attribute vec4 paint;varying vec3 vC;varying float vD;uniform vec3 uSun;uniform float uTime,uSway;
+  const solidVert=`attribute vec4 paint;${fieldKit.vertHead}varying vec3 vC;varying vec3 vLight;varying float vD;uniform vec3 uSun;uniform float uTime,uSway;
     #ifdef USE_INSTANCING
     attribute vec4 stir;
     #endif
@@ -98,8 +98,8 @@ const field3D=(()=>{
     #else
       vec4 w=vec4(p,1.);
     #endif
-      w=modelMatrix*w;n=normalize(mat3(modelMatrix)*n);vec3 c=mix(paint.rgb,own,paint.a);float s=clamp(dot(n,uSun),0.,1.);vC=c*(.42+.82*s+.12*clamp(n.y,0.,1.));vec4 q=viewMatrix*w;vD=-q.z;gl_Position=projectionMatrix*q;}`
-  const solidFrag=`precision highp float;varying vec3 vC;varying float vD;uniform vec3 uMist;uniform float uFar,uGhost;void main(){if(uGhost>0.&&mod(gl_FragCoord.x+gl_FragCoord.y,2.)<1.)discard;float g=dot(vC,vec3(.3,.56,.14));vec3 c=mix(vec3(g),vC,.88);float f=smoothstep(uFar*1.05,uFar*2.5,vD)*.62;gl_FragColor=vec4(mix(c,uMist,f),1.);}`
+      w=modelMatrix*w;n=normalize(mat3(modelMatrix)*n);vec3 c=mix(paint.rgb,own,paint.a);float s=clamp(dot(n,uSun),0.,1.);${fieldKit.vertBody}vC=c;vLight=vec3(1.1,1.03,.92)*(.98*s*(1.-dim))+vec3(.5,.52,.54)*(.66+.34*clamp(n.y*.5+.5,0.,1.))*(1.-dim*.45);vec4 q=viewMatrix*w;vD=-q.z;gl_Position=projectionMatrix*q;}`
+  const solidFrag=`precision highp float;varying vec3 vC;varying vec3 vLight;${fieldKit.fragHead}varying float vD;uniform vec3 uMist;uniform float uFar,uGhost;void main(){if(uGhost>0.&&mod(gl_FragCoord.x+gl_FragCoord.y,2.)<1.)discard;vec3 b=surface(vC)*vLight*1.06;float g=dot(b,vec3(.3,.56,.14));vec3 c=mix(vec3(g),b,.84);float f=smoothstep(uFar*1.05,uFar*2.5,vD)*.62;gl_FragColor=vec4(mix(c,uMist,f),1.);}`
   const U={uSun:{value:new T.Vector3(...SUN).normalize()},uTime:{value:0},uFar:{value:9},uMist:{value:new T.Color(.72,.74,.7)}}
   const solid=(sway=0,ghost=0)=>new T.ShaderMaterial({uniforms:{...U,uSway:{value:sway},uGhost:{value:ghost}},vertexShader:solidVert,fragmentShader:solidFrag,side:T.DoubleSide})
   // ---- people. Feet at zero, facing +x, about a seventh of a hexagon tall.
@@ -115,38 +115,6 @@ const field3D=(()=>{
     수레(){const b=build();b.box(-.05,.05,0,.17,.03,.09,0x6b4522).cone(-.09,.08,0,.035,.05,0xcdb57c,6).cone(-.03,.08,.015,.034,.05,0xc4aa6c,6).cone(-.06,.115,0,.03,.04,0xd3bd86,6);for(const z of [-.055,.055])b.cone(-.05,.0,z,.04,.012,0x2d1b0d,8).box(-.05,.005,z,.075,.075,.012,0x3b2512);b.box(.1,.04,0,.1,.045,.045,0x7a6248,0,.9).box(.155,.055,0,.035,.035,.03,0x7a6248);for(const x of [.065,.13])for(const z of [-.014,.014])b.box(x,0,z,.012,.045,.012,0x4a3a28);return b.done()},
     깃발(){const b=build();b.bar([0,0,0],[0,.52,0],.008,0x3b2814).cone(0,.52,0,.012,.035,0xd8b14f,5);return b.done()}
   }
-  const stone=0x8e8a7f,pale=0xa9a498,tile=0x3d5552,red=0x9a3a26
-  function keepOn(b,x,y,z,s,levels){for(let i=0;i<levels;i++){const w=(.34-i*.075)*s,h=.095*s;b.box(x,y,z,w,h,w*.82,red,0,.97).box(x,y+h*.28,z,w*1.012,h*.4,w*.83,0xd9c391,0,.99).roof(x,y+h-.004,z,w*1.42,.062*s,w*1.24,tile,.12,.42);y+=h+.042*s}b.box(x,y+.008,z,.012*s,.045*s,.012*s,0xd8b14f);return b}
-  function house(b,x,y,z,w,d,c){return b.box(x,y,z,w,.055,d,0xcbbd9c).roof(x,y+.052,z,w*1.3,.05,d*1.4,c)}
-  // A walled city; the greater it is, the more roofs and the taller its keep.
-  function cityModel(size){
-    const b=build(),R=[0,.36,.45,.55][size],h=[0,.13,.155,.18][size],t=.05;let s=size*97;const r=()=>(s=s*16807%2147483647)/2147483647
-    b.box(0,-.12,0,R*2.12,.135,R*2.12,0x9a917d,0,.97).quad([-R,.02,R],[R,.02,R],[R,.02,-R],[-R,.02,-R],0xbfb18c)
-    const wall=(x0,z0,x1,z1)=>{const n=Math.round(Math.hypot(x1-x0,z1-z0)/.075),ax=x1!==x0;b.box((x0+x1)/2,0,(z0+z1)/2,ax?Math.abs(x1-x0)+t:t,h,ax?t:Math.abs(z1-z0)+t,stone,0,.97);for(let i=0;i<=n;i+=1)if(i%2===0)b.box(x0+(x1-x0)*i/n,h,z0+(z1-z0)*i/n,ax?.045:t,.026,ax?t:.045,pale)}
-    wall(-R,R,R,R);wall(-R,-R,R,-R);wall(-R,-R,-R,R);wall(R,-R,R,R)
-    for(const x of [-R,R])for(const z of [-R,R]){b.box(x,0,z,.12,h+.05,.12,pale,0,.92).box(x,h+.05,z,.09,.05,.09,red).roof(x,h+.095,z,.17,.055,.17,tile,.1,.15)}
-    for(const [x,z,a] of [[0,R,1],[0,-R,1],[R,0,0],[-R,0,0]]){b.box(x,0,z,a?.17:.085,h+.045,a?.085:.17,pale,0,.96).box(x,.0,z+(a?Math.sign(z)*.045:0),a?.075:.09,h*.72,a?.012:.075,0x2b1a0c).box(x,h+.045,z,a?.15:.075,.055,a?.075:.15,red).roof(x,h+.095,z,a?.23:.14,.06,a?.14:.23,tile,.1,.5)}
-    keepOn(b,0,.02,-R*.18,[0,.85,1,1.25][size],size+1)
-    const n=[0,7,13,20][size];for(let i=0;i<n;i++){const x=(r()*2-1)*(R-.1),z=(r()*2-1)*(R-.1);if(Math.hypot(x,z+R*.18)<.2*[0,.9,1.05,1.3][size]||Math.abs(x)<.045)continue;house(b,x,.02,z,.085+r()*.04,.065+r()*.03,r()<.7?0x555c5e:0x6a5c49)}
-    return b.done()
-  }
-  const works={
-    // 막사: a palisade with tents, thrown up in ten days.
-    막사(){const b=build();for(let i=0;i<30;i++){const a=i/30*6.2832;if(Math.abs(a-1.5708)<.26)continue;b.box(Math.cos(a)*.42,0,Math.sin(a)*.4,.03,.12+(i%3)*.012,.03,0x5f4122,0,.5)}for(const [x,z,s] of [[0,-.08,1.25],[-.2,.1,.85],[.2,.1,.85],[-.2,-.2,.7],[.21,-.2,.7]])b.cone(x,0,z,.115*s,.13*s,0xd8caa3,7,s>1?.55:.14,.012);return b.box(-.09,0,.4,.03,.2,.03,0x4b2f17).box(.09,0,.4,.03,.2,.03,0x4b2f17).box(0,.185,.4,.24,.022,.04,0x6b4522).done()},
-    // 진: earth bank and stakes.
-    진(){const b=build();b.box(0,0,0,.8,.05,.74,0x7d6844,0,.86);for(let i=0;i<22;i++){const x=-.36+i*.0343;for(const z of [-.32,.32])b.bar([x,.03,z],[x+.01,.14,z*1.18],.009,0x5f4122)}for(let i=0;i<18;i++){const z=-.3+i*.0353;for(const x of [-.36,.36])b.bar([x,.03,z],[x*1.16,.14,z],.009,0x5f4122)}for(const [x,z] of [[-.17,.02],[.17,.02]])b.cone(x,.05,z,.12,.15,0xcdbd92,7,.5,.012);return b.done()},
-    // 성채: a little fortress of stone, the strongest thing an army can raise.
-    성채(){const b=build(),R=.33,h=.2;b.box(0,-.05,0,.84,.09,.84,0x80786a,0,.94);for(const [x,z,w,d] of [[0,R,.7,.07],[0,-R,.7,.07],[R,0,.07,.7],[-R,0,.07,.7]]){b.box(x,.03,z,w,h,d,stone,0,.97);for(let i=0;i<8;i+=2)b.box(x+(w>d?-.3+i*.085:0),h+.03,z+(w>d?0:-.3+i*.085),w>d?.05:d,.035,w>d?d:.05,pale)}for(const x of [-R,R])for(const z of [-R,R])b.box(x,.0,z,.15,h+.13,.15,pale,0,.92).roof(x,h+.13,z,.2,.075,.2,tile,.3,.12);keepOn(b,0,.03,0,.95,2);return b.box(0,.02,R+.04,.1,.13,.02,0x2b1a0c).done()},
-    태고대(){const b=build();for(const x of [-.13,.13])for(const z of [-.1,.1])b.bar([x*1.25,0,z*1.25],[x,.26,z],.016,0x5b3a1e);b.box(0,.25,0,.38,.03,.32,0x7a5229).roof(0,.47,0,.4,.08,.34,0x5c3526,.25,.4);for(const x of [-.15,.15])for(const z of [-.12,.12])b.box(x,.28,z,.018,.2,.018,0x5b3a1e);b.box(0,.3,0,.16,.15,.15,0x8d2a1b,.4,.9).box(0,.32,.078,.12,.11,.006,0xe9d8ae);return b.done()},
-    궁노대(){const b=build();for(const x of [-.14,.14])for(const z of [-.14,.14])b.bar([x*1.3,0,z*1.3],[x,.36,z],.018,0x5b3a1e);b.bar([-.18,.02,.18],[.14,.34,.14],.01,0x5b3a1e).bar([.18,.02,.18],[-.14,.34,.14],.01,0x5b3a1e).box(0,.35,0,.38,.03,.38,0x7a5229);for(const [x,z,w,d] of [[0,.18,.38,.02],[0,-.18,.38,.02],[.18,0,.02,.38],[-.18,0,.02,.38]])b.box(x,.38,z,w,.07,d,0x6b4522,.25);man(b,-.08,.05,{y:.38});man(b,.08,-.04,{y:.38});return b.box(0,.38,0,.012,.3,.012,0x5b3a1e).done()},
-    투석대(){const b=build();b.box(0,0,0,.6,.045,.4,0x7d6844,0,.9);for(const z of [-.12,.12]){b.bar([-.2,.04,z],[0,.3,z],.018,0x5b3a1e).bar([.2,.04,z],[0,.3,z],.018,0x5b3a1e)}b.bar([0,.3,-.15],[0,.3,.15],.018,0x3b2512).bar([-.27,.17,0],[.24,.42,0],.016,0x6b4522).box(-.27,.08,0,.12,.1,.12,0x59564f).cone(.25,.41,0,.045,.05,0x77736a,6,0,.03);return b.cone(.1,.04,.16,.04,.04,0x77736a,6).cone(.18,.04,.14,.036,.04,0x69665e,6).done()},
-    토루(){const b=build();b.box(0,-.03,0,.92,.21,.3,0x856b45,0,.62).box(0,.17,0,.6,.03,.15,0x97794f,0,.9);for(let i=0;i<8;i++)b.bar([-.32+i*.09,.12,.06],[-.32+i*.09,.27,.13],.009,0x5f4122);return b.done()},
-    화종(){const b=build();for(const [x,z] of [[-.09,.05],[.09,.05],[0,-.09]])b.cone(x,0,z,.075,.15,0x7a2a18,8,0,.06).box(x,.145,z,.05,.012,.05,0xe0a63a);return b.cone(0,.12,0,.05,.07,0xcdb06a,6).done()},
-    화구(){const b=build();for(let i=0;i<5;i++){const y=[0,.06,.14,.22,.27],r=[.07,.15,.17,.13,.05];if(i<4)b.cone(0,y[i],0,r[i],y[i+1]-y[i],0xa8854a,9,0,r[i+1])}for(let i=0;i<6;i++){const a=i*1.05;b.bar([Math.cos(a)*.15,.06,Math.sin(a)*.15],[Math.cos(a+.5)*.13,.24,Math.sin(a+.5)*.13],.008,0x4b2f17)}return b.done()},
-    함정(){const b=build();b.box(0,-.01,0,.42,.02,.36,0x4b3a22);for(let i=0;i<7;i++)b.bar([-.2+i*.065,.012,-.18],[-.18+i*.065,.014,.18],.007,0x6b5632);return b.done()}
-  }
-  const wallModel=()=>{const b=build();b.box(0,0,0,1.02,.34,.3,stone,0,.95).box(0,.33,0,1.02,.02,.24,0x6f6b61);for(let i=0;i<6;i++)for(const z of [-.13,.13])b.box(-.43+i*.172,.34,z,.085,.055,.035,pale);for(let i=0;i<3;i++)for(let j=0;j<6;j++)b.box(-.42+j*.17+(i%2)*.06,.06+i*.09,.148-i*.003,.1,.008,.006,0x6f6b61);return b.done()}
-  const gateModel=open=>{const b=build();b.box(-.34,0,0,.34,.42,.4,stone,0,.95).box(.34,0,0,.34,.42,.4,stone,0,.95).box(0,.27,0,.4,.15,.36,stone).box(0,.42,0,.96,.03,.4,pale);if(!open)b.box(0,0,.1,.34,.28,.04,0x5a331a).box(0,.06,.123,.34,.012,.006,0xb98d3b).box(0,.18,.123,.34,.012,.006,0xb98d3b);else b.box(-.1,0,.05,.1,.04,.16,0x4b2f17).box(.08,0,-.05,.13,.03,.09,0x3b2512);b.box(0,.45,0,.76,.15,.26,red).box(0,.49,0,.77,.06,.262,0xd9c391);return b.roof(0,.6,0,1.02,.14,.5,tile,.1,.6).done()}
   // ---------- gathering textures ----------
   const picture=async(name,wrap=true)=>{const img=await fieldImage(name),t=new T.CanvasTexture(img);if(wrap)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;return t}
   const load=()=>shelf??=Promise.all(['ground-day','ground-earth','field-rock','ground-leaf','ground-water','roam-trees','earth'].map((n,i)=>picture(n,i<5))).then(([grass,dirt,rock,leaf,water,trees,tint])=>({grass,dirt,rock,leaf,water,trees,tint})).catch(e=>{shelf=null;throw e})
@@ -161,17 +129,22 @@ const field3D=(()=>{
   // ---------- setting the stage ----------
   const pools=new Map()
   function pool(key,geometry,cap,material,colored=true){
-    const m=new T.InstancedMesh(geometry,material,cap);m.instanceMatrix.setUsage(35048);if(colored){m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(.6),3);m.instanceColor.setUsage(35048)}
+    const m=new T.InstancedMesh(geometry,material,cap);if(geometry.shadow)shadowPool(key,geometry.shadow,cap);m.instanceMatrix.setUsage(35048);if(colored){m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(.6),3);m.instanceColor.setUsage(35048)}
     const stir=new T.InstancedBufferAttribute(new Float32Array(cap*4),4);stir.setUsage(35048);geometry.setAttribute('stir',stir);m.count=0;m.frustumCulled=false;m.stir=stir;scene.add(m);pools.set(key,m);return m
   }
-  const put=(key,X,Y,Z,turn,scale,color,phase=0,go=0,lean=0)=>{const m=pools.get(key);if(!m||m.count>=m.instanceMatrix.count)return;const i=m.count++;quat.setFromAxisAngle(up,turn);mat4.compose(vec.set(X,Y,Z),quat,typeof scale==='number'?size3.setScalar(scale):scale);m.setMatrixAt(i,mat4);if(color&&m.instanceColor)m.instanceColor.setXYZ(i,color.r,color.g,color.b);m.stir.setXYZW(i,phase,go,lean,0)}
+  // A flat picture of a building's shadow, laid just above the ground beneath it.
+  const shades=new Map(),shadeFrag=`precision highp float;uniform sampler2D uMap;varying vec2 vUv;void main(){vec4 c=texture2D(uMap,vUv);gl_FragColor=vec4(c.rgb,c.a);}`
+  function shadowPool(key,{canvas:c,reach},cap){
+    const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(2*reach,2*reach,1,1).rotateX(-Math.PI/2);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const at=new T.InstancedBufferAttribute(new Float32Array(cap*4),4);at.setUsage(35048);g.setAttribute('aAt',at);g.instanceCount=0
+    const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{uMap:{value:new T.CanvasTexture(c)}},vertexShader:'attribute vec4 aAt;varying vec2 vUv;void main(){vUv=uv;vec3 p=position*aAt.w+aAt.xyz;vec4 q=projectionMatrix*viewMatrix*vec4(p,1.);q.z-=.0009*q.w;gl_Position=q;}',fragmentShader:shadeFrag,transparent:true,depthWrite:false}));m.frustumCulled=false;m.renderOrder=1;m.at=at;m.cap=cap;scene.add(m);shades.set(key,m)}
+  const put=(key,X,Y,Z,turn,scale,color,phase=0,go=0,lean=0)=>{const sh=shades.get(key);if(sh){const k=sh.geometry.instanceCount;if(k<sh.cap){sh.at.setXYZW(k,X,Y+.018,Z,typeof scale==='number'?scale:scale.x);sh.geometry.instanceCount=k+1}}const m=pools.get(key);if(!m||m.count>=m.instanceMatrix.count)return;const i=m.count++;quat.setFromAxisAngle(up,turn);mat4.compose(vec.set(X,Y,Z),quat,typeof scale==='number'?size3.setScalar(scale):scale);m.setMatrixAt(i,mat4);if(color&&m.instanceColor)m.instanceColor.setXYZ(i,color.r,color.g,color.b);m.stir.setXYZW(i,phase,go,lean,0)}
   const rgbOf=new Map(),paintOf=c=>{let v=rgbOf.get(c);if(!v){v=tone_.clone().setStyle(c,'srgb-linear');rgbOf.set(c,v)}return v}
   async function open(host,plan){
     if(!ready())return false
     const book=await load();if(broken)return false
     if(stage?.key!==plan.key){
       if(scene)scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!o.material.keep)o.material.dispose()})
-      scene=new T.Scene();pools.clear();flags.clear();land=surveys.get(plan.key)||survey(plan.text,plan.cols,plan.rows,plan);if(plan.country)surveys.set(plan.key,land);stage={...plan,chunks:[],book};setGround();setProps()
+      scene=new T.Scene();pools.clear();shades.clear();flags.clear();land=surveys.get(plan.key)||survey(plan.text,plan.cols,plan.rows,plan);if(plan.country)surveys.set(plan.key,land);stage={...plan,chunks:[],book};setGround();setProps()
     }
     host.prepend(canvas);return true
   }
@@ -203,27 +176,30 @@ const field3D=(()=>{
     void main(){vec2 p=vec2(vUv.x*2.-1.,vUv.y);float t=uTime*1.9+vS*17.;float w=n(vec2(p.x*2.6+vS*9.,p.y*2.4-t))*.62+n(vec2(p.x*5.5,p.y*5.-t*1.9))*.38;float body=1.-pow(abs(p.x),1.5)*(1.25+p.y*1.6)-p.y*1.02;float f=body*.95+w*.95-.56;f*=smoothstep(0.,.1,p.y);if(vS<0.){float s=smoothstep(.0,.6,1.-length(vec2(p.x,(p.y-.5)*1.7))*1.15-.35+w*.5);gl_FragColor=vec4(vec3(.17,.15,.14),s*.42*(1.-p.y*.5));return;}
       float a=smoothstep(.04,.6,f);vec3 c=mix(vec3(.72,.12,.03),vec3(1.,.5,.1),smoothstep(.18,.62,f));c=mix(c,vec3(1.,.88,.52),smoothstep(.6,1.05,f));gl_FragColor=vec4(c,a*.94);}`
   const mistFrag=`precision highp float;varying vec2 vUv;varying float vS;uniform float uTime;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=vUv*2.-1.;float e=1.-dot(p,p);float k=n(vUv*vec2(3.,4.)+vS*31.+uTime*.03)*.6+n(vUv*8.+vS*13.-uTime*.05)*.4;gl_FragColor=vec4(.83,.85,.82,smoothstep(0.,.75,e)*smoothstep(.22,.85,k)*.5);}`
-  function sprites(key,cap,frag,uniforms,blend){const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const box=new T.InstancedBufferAttribute(new Float32Array(cap*4),4),at=new T.InstancedBufferAttribute(new Float32Array(cap*4),4);box.setUsage(35048);at.setUsage(35048);g.setAttribute('aBox',box);g.setAttribute('aAt',at);g.instanceCount=0
-    const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...U,...uniforms},vertexShader:spriteVert,fragmentShader:frag,side:T.DoubleSide,transparent:!!blend,depthWrite:!blend}));m.frustumCulled=false;m.box=box;m.at=at;m.cap=cap;scene.add(m);stage[key]=m;return m}
+  // Soft round shade under soldiers and trees.
+  const blotVert=`attribute vec4 aAt;varying vec2 vUv;void main(){vUv=uv;vec3 p=vec3(aAt.x+position.x*aAt.w-.03*aAt.w,aAt.y+.012,aAt.z+position.y*aAt.w*.8+.05*aAt.w);vec4 q=projectionMatrix*viewMatrix*vec4(p,1.);q.z-=.0007*q.w;gl_Position=q;}`,blotFrag=`precision highp float;varying vec2 vUv;void main(){float d=length(vUv*2.-1.);gl_FragColor=vec4(.04,.05,.05,(1.-smoothstep(.15,1.,d))*.5);}`
+  function sprites(key,cap,frag,uniforms,blend,flat){const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const box=new T.InstancedBufferAttribute(new Float32Array(cap*4),4),at=new T.InstancedBufferAttribute(new Float32Array(cap*4),4);box.setUsage(35048);at.setUsage(35048);g.setAttribute('aBox',box);g.setAttribute('aAt',at);g.instanceCount=0
+    const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...U,...uniforms},vertexShader:flat?blotVert:spriteVert,fragmentShader:frag,side:T.DoubleSide,transparent:!!blend,depthWrite:!blend}));m.frustumCulled=false;m.box=box;m.at=at;m.cap=cap;scene.add(m);stage[key]=m;return m}
   const spot=(m,X,Y,Z,s,a,b,c)=>{const i=m.geometry.instanceCount;if(i>=m.cap)return;m.at.setXYZW(i,X,Y,Z,s);m.box.setXYZW(i,a,b,c,0);m.geometry.instanceCount=i+1}
   function setProps(){
     const {book}=stage,trees=sprites('trees',6200,spriteFrag,{uMap:{value:book.trees},uSnow:stage.ground.uniforms.uSnow,uAutumn:stage.ground.uniforms.uAutumn}),south=stage.country?48:0
     for(let p=0;p<land.text.length;p++){
       const c=land.text[p],x=p%land.cols,y=p/land.cols|0,X=.5+x+(y&1)/2,Z=y*RZ,n=c==='f'?9:c==='h'?2:c==='m'?1:c==='.'?(hash(p,3)<.16?1:0):0
       for(let i=0;i<n;i++){const a=hash(p,i*7+1)*6.283,r=Math.sqrt(hash(p,i*7+2))*.47,tx=X+Math.cos(a)*r,tz=Z+Math.sin(a)*r,h=land.height(tx,tz);if(h<-.02||h>1.15)continue
-        const k=hash(p,i*7+4),kind=south&&y>south?(k<.35?0:k<.55?4:k<.75?5:3):stage.country&&y<30?(k<.55?1:k<.85?0:2):k<.42?0:k<.66?1:k<.84?2:k<.95?3:7,s=(.26+hash(p,i*7+5)*.15)*(c==='m'?.72:1);spot(trees,tx,h-.012,tz,s,kind/8+.002,.121,.72+hash(p,i*7+6)*.4)}
+        const k=hash(p,i*7+4),kind=south&&y>south?(k<.35?0:k<.55?4:k<.75?5:3):stage.country&&y<30?(k<.55?1:k<.85?0:2):k<.42?0:k<.66?1:k<.84?2:k<.95?3:7,s=(.26+hash(p,i*7+5)*.15)*(c==='m'?.72:1);trees.places=trees.places||[];trees.places.push([tx,h,tz,s]);spot(trees,tx,h-.012,tz,s,kind/8+.002,.121,.72+hash(p,i*7+6)*.4)}
     }
     sprites('mist',90,mistFrag,{},true);let n=0;for(let p=5;p<land.text.length&&n<90;p+=stage.country?37:9)if('mh'.includes(land.text[p])){const x=p%land.cols,y=p/land.cols|0;spot(stage.mist,.5+x,.35+hash(p,1)*.5,y*RZ,2.6+hash(p,2)*2.2,0,1,hash(p,3));n++}
     stage.mist.material.depthTest=true;stage.mist.renderOrder=6
     sprites('fire',900,flameFrag,{},true);stage.fire.renderOrder=5
     const walk=solid(1),still=solid(0)
     for(const k of ['창','극','노'])pool(k,makers[k](),1500,walk);pool('기',makers.기(),700,walk);pool('병기',makers.병기(),40,still);pool('배',makers.배(),160,still);pool('사람',makers.사람(),160,walk);pool('수레',makers.수레(),90,still);pool('깃발',makers.깃발(),130,still)
-    for(const k of Object.keys(works))pool(k,works[k](),60,still)
-    for(let s=1;s<4;s++)pool('성'+s,cityModel(s),30,still)
-    if(!stage.country){pool('벽',wallModel(),34,still);pool('문',gateModel(false),4,still);pool('문열림',gateModel(true),4,still);const b=build();keepOn(b,0,.04,0,2.1,3);b.box(0,-.05,0,.95,.1,.85,0x8b8576);pool('본성',b.done(),2,still);pool('집',(()=>{const g=build();house(g,0,0,0,.2,.14,0x555c5e);return g.done()})(),60,still)}
-    pool('다리',(()=>{const b=build();b.box(0,-.03,0,.42,.05,1.1,0x7a5229);for(const x of [-.2,.2]){b.box(x,.02,0,.02,.06,1.1,0x5b3a1e);for(let i=0;i<6;i++)b.box(x,-.16,-.45+i*.18,.03,.24,.03,0x4b2f17)}for(let i=0;i<11;i++)b.box(0,.021,-.5+i*.1,.38,.006,.05,0x9a7040);return b.done()})(),12,still)
-    pool('밭',(()=>{const b=build();for(let i=0;i<4;i++)for(let j=0;j<3;j++){const c=[0x8c8a3a,0x6f7a34,0xa08c45,0x5f6d31][(i+j*3)%4];b.box(-.27+i*.18,0,-.2+j*.2,.165,.018,.18,c,0,.95);for(let k=0;k<4;k++)b.box(-.33+i*.18+k*.04,.016,-.2+j*.2,.012,.012,.165,0x55521f)}return b.done()})(),80,still)
-    pool('마을',(()=>{const b=build();house(b,-.16,0,-.06,.16,.12,0x6a5c49);house(b,.1,0,-.12,.18,.12,0x555c5e);house(b,.02,0,.12,.14,.11,0x7a6a4a);b.box(.24,0,.1,.06,.12,.06,0x7a5229).roof(.24,.12,.1,.1,.05,.1,0x6a5c49);return b.done()})(),50,still)
+    for(const k of Object.keys(fieldKit.works))pool(k,fieldKit.works[k](),60,still)
+    if(stage.country)for(let s=1;s<4;s++){pool('성'+s,fieldKit.city(s),30,still);pool('먼성'+s,fieldKit.cityFar(s),30,still)}
+    if(!stage.country){pool('벽',fieldKit.wall(),34,still);pool('문',fieldKit.gate(false),4,still);pool('문열림',fieldKit.gate(true),4,still);pool('본성',fieldKit.castle(),2,still);pool('집',fieldKit.houseRow(),60,still)}
+    pool('다리',fieldKit.bridge(),12,still)
+    pool('밭',fieldKit.farm(),80,still)
+pool('마을',fieldKit.village(),50,still)
+    sprites('blot',4200,blotFrag,{},true,true);stage.blot.renderOrder=1
   }
   // ---------- flags ----------
   const flags=new Map();let sheet,sheetG,sheetTex,flagMesh
@@ -255,7 +231,7 @@ const field3D=(()=>{
     if(wet){for(const [a,b] of [[.14,.0],[-.2,.24],[-.18,-.24]].slice(0,v.men>2500?3:v.men>1000?2:1))put('배',bx+c*a+s*b,-.07+Math.sin(now/600+a*9)*.012,bz-s*a+c*b,v.look,.82*fade,color)}
     else{
       const type=u.arm==='병기'?'창':u.arm,few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
-      for(let i=0;i<line.length;i++){const [a,b]=line[i],j=(hash(i,u.max)-.5)*.018,x=bx+c*a+s*b+j,z=bz-s*a+c*b+j;put(type,x,land.height(x,z),z,v.look+(u.conf?Math.sin(now/300+i*2)*1.4:(hash(i,7)-.5)*.16),(1+(hash(i,3)-.5)*.1)*fade,color,hash(i,u.max+1),go,v.lunge?1:0)}
+      for(let i=0;i<line.length;i++){const [a,b]=line[i],j=(hash(i,u.max)-.5)*.018,x=bx+c*a+s*b+j,z=bz-s*a+c*b+j;if(lens.far<13)spot(stage.blot,x,land.height(x,z),z,horse?.17:.1,0,1,1);put(type,x,land.height(x,z),z,v.look+(u.conf?Math.sin(now/300+i*2)*1.4:(hash(i,7)-.5)*.16),(1+(hash(i,3)-.5)*.1)*fade,color,hash(i,u.max+1),go,v.lunge?1:0)}
       if(u.arm==='병기')put('병기',bx+c*.1,land.height(bx,bz),bz-s*.1,v.look,.95*fade,color,0,0)
     }
     const h=wet?-.02:land.height(bx,bz);hoist(bx-c*.12,h,bz+s*.12,fade,u.boss&&!W.land?'帥':wReal(u)?u.n[0]:'兵',sideColor(u.s))
@@ -263,21 +239,22 @@ const field3D=(()=>{
   // ---------- a frame ----------
   function lookFrom(){
     // Closer in, the eye drops lower; far out it rises to see the map as a map.
-    const t=clamp((lens.far-4)/26,0,1);lens.tilt=.82+t*.42
+    const t=clamp((lens.far-4)/26,0,1);lens.tilt=.74+t*.5
     const y=Math.sin(lens.tilt)*lens.far,b=Math.cos(lens.tilt)*lens.far,g=clamp(land.height(lens.x,lens.z),0,.5)*.6;camera.position.set(lens.x,y+g,lens.z+b);camera.lookAt(lens.x,g,lens.z);camera.updateMatrixWorld();U.uFar.value=lens.far
   }
   function frame(now,w,h,cities,extra){
     const q=Math.min(devicePixelRatio||1,w<900?2:1.6);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);const s=renderer.getSize(new T.Vector2());if(s.x!==w||s.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
     U.uTime.value=now/1000%3600;lookFrom();flagsReady()
     const g=stage.ground.uniforms,m=state.month;g.uSnow.value=m===12||m<3?stage.country?1:stage.north?1:0:0;g.uAutumn.value=m>8&&m<12?1:0;g.uLine.value=clamp(.42-lens.far*.011,.06,.34)
-    for(const p of pools.values())p.count=0;flagMesh.geometry.instanceCount=0
+    for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;flagMesh.geometry.instanceCount=0
     const near=(X,Z,r)=>Math.abs(X-lens.x)<lens.far*camera.aspect*.52+r+1&&Z-lens.z>-lens.far*1.25-r&&Z-lens.z<lens.far*.62+r
     stage.near=near;extra?.(near)
-    for(const [key,f] of Object.entries(W.fac)){const [x,y]=hexXY(+key),X=vx(x),Z=vz(y);if(f.k==='함정'&&f.s!==(W.land?myForce():0)||!near(X,Z,1))continue;const grow=f.wait?.62:1,turn=f.k==='화구'||f.k==='토루'&&f.d!==undefined?-[0,60,120,180,240,300][f.d||0]*Math.PI/180+(f.k==='토루'?Math.PI/2:0):0;put(f.k,X,land.height(X,Z)-.01,Z,turn,new T.Vector3(.86,.86*grow,.86),paintOf(sideColor(f.s)));if(['막사','성채','진'].includes(f.k))hoist(X+.24,land.height(X,Z)+.02,Z-.2,.85,W.land?heroes[forceOf(f.s).lord].name[0]:f.s?'敵':'我',sideColor(f.s))}
+    for(const [key,f] of Object.entries(W.fac)){const [x,y]=hexXY(+key),X=vx(x),Z=vz(y);if(f.k==='함정'&&f.s!==(W.land?myForce():0)||!near(X,Z,1))continue;const grow=f.wait?.62:1,turn=f.k==='화구'||f.k==='토루'&&f.d!==undefined?-[0,60,120,180,240,300][f.d||0]*Math.PI/180+(f.k==='토루'?Math.PI/2:0):0;put(f.k,X,(['토루','함정','화종','화구'].includes(f.k)?land.height(X,Z)-.004:seat(X,Z)-.006),Z,turn,new T.Vector3(.98,.98*grow,.98),paintOf(sideColor(f.s)));if(['막사','성채','진'].includes(f.k))hoist(X+.24,land.height(X,Z)+.02,Z-.2,.85,W.land?heroes[forceOf(f.s).lord].name[0]:f.s?'敵':'我',sideColor(f.s))}
     if(lens.far<34)for(const [u,v] of warUI.view){if(v.men>0&&near(vx(v.x),vz(v.y),1))regiment(u,v,now)}
     // Fire and its smoke.
     stage.fire.geometry.instanceCount=0;for(const p of Object.keys(W.fires)){const [x,y]=hexXY(+p),X=vx(x),Z=vz(y);if(!near(X,Z,1))continue;for(let i=0;i<13;i++){const a=hash(+p,i)*6.28,r=.05+hash(+p,i+9)*.4,fx=X+Math.cos(a)*r,fz=Z+Math.sin(a)*r;spot(stage.fire,fx,land.height(fx,fz)-.03,fz,.24+hash(+p,i+20)*.26,0,1,.1+hash(+p,i+30))}spot(stage.fire,X,land.height(X,Z)+.25+Math.sin(now/900)*.05,Z,1.25,0,1,-.5-hash(+p,5))}
     for(const p of pools.values()){p.instanceMatrix.needsUpdate=p.count>0;p.stir.needsUpdate=p.count>0;if(p.instanceColor)p.instanceColor.needsUpdate=p.count>0;p.visible=p.count>0}
+    for(const s of shades.values()){s.at.needsUpdate=true;s.visible=s.geometry.instanceCount>0}stage.blot.at.needsUpdate=stage.blot.box.needsUpdate=true
     flagMesh.at.needsUpdate=flagMesh.cell.needsUpdate=true;stage.fire.at.needsUpdate=stage.fire.box.needsUpdate=true
     renderer.render(scene,camera)
   }
@@ -290,5 +267,7 @@ const field3D=(()=>{
     for(let i=0;i<900;i++){t+=step;const X=o.x+dx/l*t,Y=o.y+dy/l*t,Z=o.z+dz/l*t;if(Y<=Math.max(-.07,land.height(X,Z)))return [wx(X),wy(Z)];step=clamp((Y-1.6)*.3,.03,.8)}
     const k=-o.y/dy;return [wx(o.x+dx*k),wy(o.z+dz*k)]
   }
-  return {lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
+  // The highest ground beneath a building, so that a slope never swallows it.
+  const seat=(X,Z,r=.34)=>{const h=land.height(X,Z);let m=h;for(const [a,b] of [[r,0],[-r,0],[0,r],[0,-r]])m=Math.max(m,land.height(X+a,Z+b));return h+Math.min(.09,(m-h)*.75)}
+  return {seat,lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
 })()

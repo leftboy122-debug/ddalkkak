@@ -49,9 +49,9 @@ let landExtra=null
 function countryThings(now){return near=>{
   const F=field3D,L=state.life,at=p=>{const [x,y]=hexXY(p);return [F.vx(x),F.vz(y)]},ground=(x,z)=>F.land.height(x,z)
   landExtra??={farms:landTowns.flatMap((c,t)=>hexNear[c].filter(p=>'.'.includes(landText[p])).map((p,i)=>[p,(p*7+t)%5<3?'밭':'마을',((p*13)%7-3)*.09])),bridges:[...landText].flatMap((c,p)=>c==='b'?[p]:[])}
-  if(F.lens.far<34){for(const [p,k,a] of landExtra.farms){const [x,z]=at(p);if(near(x,z,1)&&!wAt(p)&&!workAt(p)&&!W.fires[p])F.put(k,x,ground(x,z)-.004,z,a,1,null)}
-    for(const p of landExtra.bridges){const [x,z]=at(p);if(near(x,z,1))F.put('다리',x,.06,z,bridgeTurn(p),1.05,null)}}
-  landTowns.forEach((p,t)=>{const [x,z]=at(p);if(!near(x,z,1.5))return;const T=L.towns[t],s=lifeTowns[t].size,h=ground(x,z),far=Math.max(1,F.lens.far/20);F.put('성'+s,x,h,z,0,Math.min(1.9,far),null);if(T.f>=0)F.hoist(x+.3,h+.06,z+.2,1.35*Math.min(1.9,far),heroes[forceOf(T.f).lord].name[0],forceOf(T.f).color)
+  if(F.lens.far<34){for(const [p,k,a] of landExtra.farms){const [x,z]=at(p);if(near(x,z,1)&&!wAt(p)&&!workAt(p)&&!W.fires[p])F.put(k,x,F.seat(x,z,.28)-.002,z,a,1,null)}
+    for(const p of landExtra.bridges){const [x,z]=at(p);if(near(x,z,1))F.put('다리',x,.02,z,bridgeTurn(p),1.05,null)}}
+  landTowns.forEach((p,t)=>{const [x,z]=at(p);if(!near(x,z,1.5))return;const T=L.towns[t],s=lifeTowns[t].size,h=ground(x,z),far=Math.max(1,F.lens.far/20);F.put((F.lens.far>19?'먼성':'성')+s,x,h,z,0,1.04*Math.min(1.9,far),F.paint(T.f<0?'#8b8b85':forceOf(T.f).color));if(T.f>=0)F.hoist(x+[0,.2,.23,.26][s]*Math.min(1.9,far),h+.14,z+[0,.385,.475,.56][s]*Math.min(1.9,far),1.02*Math.min(1.9,far),heroes[forceOf(T.f).lord].name[0],forceOf(T.f).color)
     if(T.hot>0)for(let i=0;i<3;i++)stageSmoke(x-.2+i*.2,h+.45,z,now,i)})
   if(F.lens.far<19)countryFolk(now,near)
 }}
@@ -69,12 +69,12 @@ function countryFolk(now,near){
 function arenaThings(){return near=>{
   const F=field3D
   for(let p=0;p<WC*WR;p++){const c=W.g[p],[x,y]=hexXY(p),X=F.vx(x),Z=F.vz(y);if(!near(X,Z,1.5))continue;const h=F.land.height(X,Z)
-    if(c==='w')F.put('벽',X,h-.03,Z,0,1,null);if(c==='g')F.put(W.gates[p]>0?'문':'문열림',X,h-.03,Z,0,1,null)
-    if(c==='k')F.put('본성',X,h,Z-.3,0,1,null);if(c==='q'){F.put('막사',X-.75,F.land.height(X-.75,Z+.25),Z+.3,0,.9,F.paint(sideColor(attackSide())));F.put('막사',X+.75,F.land.height(X+.75,Z+.25),Z+.3,0,.9,F.paint(sideColor(attackSide())))}
-    if(c==='c'&&hy(p)===0||c==='c'&&(hx(p)===0||hx(p)===WC-1)&&hy(p)<4)for(let i=0;i<3;i++)F.put('집',X-.3+i*.3,h,Z-.28+F.hash(p,i)*.14,(F.hash(p,i+4)-.5)*.5,1.25,null)
-    if(c==='b')F.put('다리',X,.05,Z,0,1.05,null)}
+    if(c==='w')F.put('벽',X,h-.03,Z,0,1,F.paint(sideColor(1-attackSide())));if(c==='g')F.put(W.gates[p]>0?'문':'문열림',X,h-.03,Z,0,1,F.paint(sideColor(1-attackSide())))
+    if(c==='k')F.put('본성',X,h,Z-.25,0,1,null);if(c==='q'){F.put('막사',X-.75,F.land.height(X-.75,Z+.25),Z+.3,0,.9,F.paint(sideColor(attackSide())));F.put('막사',X+.75,F.land.height(X+.75,Z+.25),Z+.3,0,.9,F.paint(sideColor(attackSide())))}
+    if(c==='c'&&hy(p)===0||c==='c'&&(hx(p)===0||hx(p)===WC-1)&&hy(p)<4)for(let i=0;i<2;i++)F.put('집',X-.22+i*.46,h,Z-.2+F.hash(p,i)*.2,(F.hash(p,i+4)-.5)*.3,1.15,null)
+    if(c==='b')F.put('다리',X,.0,Z,0,1.05,null)}
   // The wall runs on beyond the field.
-  const [,wy_]=hexXY(hp_(0,5)),Z=F.vz(wy_);for(let i=0;i<9;i++)for(const X of [-.0-i,12-i*-1])F.put('벽',X,F.land.height(X,Z)-.05,Z,0,1,null)
+  const [,wy_]=hexXY(hp_(0,5)),Z=F.vz(wy_);for(let i=0;i<9;i++)for(const X of [-.0-i,12-i*-1])F.put('벽',X,F.land.height(X,Z)-.05,Z,0,1,F.paint(sideColor(1-attackSide())))
 }}
 // ---------- plates ----------
 const faceCache=new Map()
