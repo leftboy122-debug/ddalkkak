@@ -5,7 +5,8 @@ const field3D=(()=>{
   const RZ=.8660254,STEP=7,CH=8,SUN=[-.52,.62,-.58]
   const vx=x=>x/HXW,vz=y=>(y-warTop)/HXR*RZ,wx=X=>X*HXW,wy=Z=>Z/RZ*HXR+warTop
   let renderer,scene,camera,canvas,land,stage=null,shelf,broken=false,clock=0
-  const lens={x:0,z:0,far:9,tilt:.93}
+  // ease drops from 1 to .5 on a device that cannot keep up: simpler figures, fewer of them, fewer pixels.
+  const lens={x:0,z:0,far:9,tilt:.93,ease:1}
   const mat4=new T.Matrix4(),quat=new T.Quaternion(),vec=new T.Vector3(),size3=new T.Vector3(),up=new T.Vector3(0,1,0),tone_=new T.Color()
   // ---------- noise ----------
   const hash=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296}
@@ -224,14 +225,14 @@ pool('마을',fieldKit.village(),50,still)
     ranks.set(key,out);return out
   }
   function regiment(u,v,now){
-    const X=vx(v.x),Z=vz(v.y),color=paintOf(sideColor(u.s)),wet=land.text[u.pos]==='r'&&!v.go,horse=u.arm==='기',n=clamp(Math.round(v.men/(horse?120:62)),6,horse?26:48)
+    const X=vx(v.x),Z=vz(v.y),color=paintOf(sideColor(u.s)),wet=land.text[u.pos]==='r'&&!v.go,horse=u.arm==='기',n=clamp(Math.round(v.men/(horse?120:62)),6,lens.ease<1?horse?16:30:horse?26:48)
     if(v.px!==undefined&&(Math.abs(v.x-v.px)+Math.abs(v.y-v.py)>1))v.turn=Math.atan2(-(vz(v.y)-vz(v.py)),vx(v.x)-vx(v.px))
     v.px=v.x;v.py=v.y;if(v.aim){v.turn=Math.atan2(-(vz(v.aim[1])-Z),vx(v.aim[0])-X);v.aim=null}
     v.turn??=v.face<0?Math.PI:0;v.look??=v.turn;let d=v.turn-v.look;d=Math.atan2(Math.sin(d),Math.cos(d));v.look+=d*.3
     const c=Math.cos(v.look),s=Math.sin(v.look),push=(v.lunge||0)/HXW*1.6,sh=v.shake?Math.sin(now/22)*.03*v.shake:0,bx=X+c*push+sh,bz=Z-s*push,fade=v.fade?clamp(v.fade,.02,1):1,go=v.go?1:v.lunge?.8:u.conf?.35:0
     if(wet){for(const [a,b] of [[.14,.0],[-.2,.24],[-.18,-.24]].slice(0,v.men>2500?3:v.men>1000?2:1))put('배',bx+c*a+s*b,-.07+Math.sin(now/600+a*9)*.012,bz-s*a+c*b,v.look,.82*fade,color)}
     else{
-      const arm=u.arm==='병기'?'창':u.arm,room=(k,m)=>pools.get(arm+k).count<m,type=arm+(lens.far<5.5&&room('+',horse?170:330)?'+':lens.far<13&&room('~',horse?390:850)?'~':''),few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
+      const arm=u.arm==='병기'?'창':u.arm,room=(k,m)=>pools.get(arm+k).count<m,type=arm+(lens.far<(lens.ease<1?3.2:5.5)&&room('+',horse?170:330)?'+':lens.far<(lens.ease<1?6.5:13)&&room('~',horse?390:850)?'~':''),few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
       for(let i=0;i<line.length;i++){const [a,b]=line[i],j=(hash(i,u.max)-.5)*.018,x=bx+c*a+s*b+j,z=bz-s*a+c*b+j;if(lens.far<13)spot(stage.blot,x,land.height(x,z),z,horse?.17:.1,0,1,1);put(type,x,land.height(x,z),z,v.look+(u.conf?Math.sin(now/300+i*2)*1.4:(hash(i,7)-.5)*.16),(1+(hash(i,3)-.5)*.1)*fade,color,hash(i,u.max+1),go,v.lunge?1:0)}
       if(u.arm==='병기')put('병기',bx+c*.1,land.height(bx,bz),bz-s*.1,v.look,.95*fade,color,0,0)
     }
@@ -244,7 +245,7 @@ pool('마을',fieldKit.village(),50,still)
     const y=Math.sin(lens.tilt)*lens.far,b=Math.cos(lens.tilt)*lens.far,g=clamp(land.height(lens.x,lens.z),0,.5)*.6;camera.position.set(lens.x,y+g,lens.z+b);camera.lookAt(lens.x,g,lens.z);camera.updateMatrixWorld();U.uFar.value=lens.far
   }
   function frame(now,w,h,cities,extra){
-    const q=Math.min(devicePixelRatio||1,w<900?2:1.6);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);const s=renderer.getSize(new T.Vector2());if(s.x!==w||s.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+    const q=Math.min(devicePixelRatio||1,lens.ease<1?1.25:w<900?2:1.6);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);const s=renderer.getSize(new T.Vector2());if(s.x!==w||s.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
     U.uTime.value=now/1000%3600;lookFrom();flagsReady()
     const g=stage.ground.uniforms,m=state.month;g.uSnow.value=m===12||m<3?stage.country?1:stage.north?1:0:0;g.uAutumn.value=m>8&&m<12?1:0;g.uLine.value=clamp(.42-lens.far*.011,.06,.34)
     for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;flagMesh.geometry.instanceCount=0

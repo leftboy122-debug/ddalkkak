@@ -31,13 +31,15 @@ function stageZoom(k,cx,cy){
   lensTo=null;warUI.stale=true
 }
 function stageLoop(ui){
-  let last=0,slow=0
+  let last=0,slow=0,late=0
   const tick=now=>{
     if(ui.gone)return;if(ui.flat){if(W.land)landLoop(ui);return}
     ui.frame=requestAnimationFrame(tick);const l=field3D.lens
     if(lensTo){const dx=lensTo[0]-l.x,dz=lensTo[1]-l.z;l.x+=dx*.2;l.z+=dz*.2;if(Math.hypot(dx,dz)<.05)lensTo=null;stageClamp();ui.stale=true}
     // Still scenes breathe slowly to spare the battery; a slow machine is given longer rests.
     if(document.hidden||now-last<(ui.stale||ui.moving||ui.fx.length?Math.min(60,slow*.4):Math.max(48,slow*1.6)))return
+    // While things move, frames should come at least twenty a second; if they keep failing to, ease the picture.
+    if((ui.moving||lensTo)&&now-last<400){late=now-last>62?late+1:Math.max(0,late-1);if(late>14&&l.ease===1){l.ease=.5;late=0}}
     const t=performance.now();ui.stale=false;last=now;stageDraw(now);slow=slow*.8+(performance.now()-t)*.2
   }
   ui.frame=requestAnimationFrame(tick)
