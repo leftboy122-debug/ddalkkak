@@ -1,5 +1,4 @@
 // Screens of 장수제: choosing a life, the city, the map, and every conversation in between.
-const leaveLife=()=>{}
 const leadSearch='<input id="leadSearch" type="search" placeholder="주인공 검색 · 이름, 세력, 병종" aria-label="주인공 검색">'
 const lifeDoor=`<button class="plan lifeDoor" id="lifeDoor"><b>장수제 — 한 사람의 일생</b><small>재야·일반·태수·군주 어디서든 시작해 출사하고, 공을 세우고, 벗을 사귀고, 거병합니다. 장수 152명 또는 직접 만든 장수로 플레이합니다.</small></button><h4>천하쟁패</h4>`
 function wireSearch(nodes,idFor){
@@ -12,7 +11,7 @@ const lifeSaves=()=>{const data=readSave(lifeKey);return data?.life?[{id:+Object
 const lifeFace=s=>s.id===customId?art[s.data.life.me.look]:s.data.heroes?.[s.id]?.picture||art[s.id]
 function lifeDescription(id,data){
   const m=data.life.men[id]
-  return `${data.heroes?.[id]?.name||defaults[id]?.name} · 장수제 · ${data.year}년 ${data.month}월 · ${lifeTowns[m.c].name}${data.battle?' · 전투 중':''}`
+  return `${data.heroes?.[id]?.name||defaults[id]?.name} · 장수제 · ${data.year}년 ${data.month}월 · ${lifeTowns[m.c].name}${data.battle||data.life.war?' · 전투 중':''}`
 }
 // ---------- a small vocabulary for windows ----------
 const sayBox=(id,text,extra='')=>`<div class="lifeSay"><img src="${typeof id==='number'?face(id):id}" alt=""><div>${typeof id==='number'?`<b>${castName(id)||''}</b>`:''}<p>${text}</p>${extra}</div></div>`
@@ -197,7 +196,7 @@ function nextLifeCard(){
       if(T.f!==myForce()||myForce()<0||herePlace()!==to){L.towns[from].men+=men;return next()}
       const {odds}=clash(from,to,men,ids),mates=best(menIn(to,myForce()).filter(i=>i!==lead),9),F={from,to,men,ids:mates,foes:ids,defend:true,led:true}
       lifeAsk(`급보 · ${townName(to)} 침공`,sayBox(ids[0]??20,`${forceName(f)} ${men.toLocaleString('ko')}명이 성문 앞에 진을 쳤다!`)+`<p>아군 ${T.men.toLocaleString('ko')}명 · 함께 싸울 장수 ${mates.length+1}명 · 방비 ${Math.round(T.wall)}</p>`,[
-        ['직접 성벽에 선다','전투 화면에서 5턴을 버티거나 적을 물리칩니다',()=>openFight(F,'guard')],
+        ['직접 성벽에 선다','성문을 지키며 서른 날을 버티거나 적 총대장을 물리칩니다',()=>openFight(F,'guard')],
         ['수비대에 맡긴다',`막아 낼 가망 ${Math.round(100-odds*100)}%`,()=>{const lost=maybe(odds);finishFight({...F,led:false},!lost,lost?.6:.35)}]],true)
     },
     summon(){
@@ -345,7 +344,7 @@ function lifeForce(from,to){
 }
 function lifePlan(F){
   const plan=(k)=>()=>openFight(F,k)
-  lifeAsk('군의 · 작전',`<p>${townName(F.to)}의 성문이 보이는 언덕에 장수들이 모였습니다.</p>`,[['후미를 지킨다','아군 방어 +5',plan('guard')],['선봉을 내보낸다','아군 공격 +7 · 앞에서 시작',plan('rush')],['화계로 흔든다','적 체력 85%로 시작',plan('fire')],['길을 먼저 살핀다','복병 차단 · 이동 +1',plan('scout')]],true)
+  lifeAsk('군의 · 작전',`<p>${townName(F.to)}의 성문이 보이는 언덕에 장수들이 모였습니다.</p>`,[['굳게 나아간다','아군 방어 +10%',plan('guard')],['선봉을 내보낸다','공격 +7% · 사기 +10 · 앞에서 시작',plan('rush')],['화계로 흔든다','화계 성공률 +20%',plan('fire')],['길을 먼저 살핀다','숨은 함정 제거 · 이동 +1',plan('scout')]],true)
 }
 function lifeMove(t){
   const L=state.life,f=myForce(),to=townsOf(f).filter(n=>n!==t),men=menIn(t,f).filter(i=>i!==lead)
@@ -561,7 +560,7 @@ function lifeHelp(){
   <h4>거병</h4>재야에서 명성 150과 금 600이 있으면 깃발을 들 수 있습니다. 주인 없는 도시라면 곧바로 군주가 되고, 아니면 방랑군의 두령이 됩니다. 친밀도 65 이상으로 같은 도시에 있는 재야의 벗과 의형제가 따라옵니다.
   <h4>사람</h4>친밀도 20부터 대련과 설전, 50부터 특기 전수, 60부터 의형제, 75부터 청혼을 할 수 있습니다. 서로 잘 맞는 사람은 더 빨리 친해집니다.
   <h4>일대일 승부와 설전</h4>상대의 몸짓을 보고 다음 수를 짐작합니다. 지력이 높을수록 몸짓이 정확합니다. 첫 번째 수는 두 번째를, 두 번째는 세 번째를, 세 번째는 첫 번째를 이깁니다. 기세 셋이 모이면 필살을 씁니다.
-  <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 병력 차이는 부대 체력에, 도시의 기술과 훈련은 공격과 방어에 반영됩니다.
+  <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 육각 전장에서 병력·사기·진형·계략으로 싸우며, 도시의 방비는 성문에, 기술은 공격에, 훈련은 사기에 반영됩니다.
   <h4>에디터</h4>위쪽 ‘에디터’에서 장수·도시·세력·내 자원을 바꾸고 새 장수를 추가할 수 있습니다. ‘편집 전으로’를 누르면 에디터를 열기 전 상태로 돌아갑니다. 바꾼 값은 이 이야기에만 적용됩니다.
   <h4>끝</h4>천하가 통일되면 이야기가 끝나고, 언제든 ‘내 집’에서 은퇴해 평가를 남길 수 있습니다.`)
 }

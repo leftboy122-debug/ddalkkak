@@ -40,7 +40,7 @@ function resumeGame(){
   $('#game').hidden=false
   if(state.ending)return finale(state.ending)
   if(state.battle)return restoreBattle(state.battle)
-  if(state.life)return openLife()
+  if(state.life)return state.life.war?openWar():openLife()
   if(!state.scene&&state.view==='inside')return enterCity(state.seat)
   if(!state.scene&&state.view==='home'&&state.preparation){
     const p=state.preparation

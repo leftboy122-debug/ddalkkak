@@ -372,9 +372,9 @@ const lifeDefending=()=>sortie==='life'&&!!state.life?.fight?.defend
 function openFight(F,plan){
   state.life.fight=F
   sortie='life';strategy=plan;selected=lifeTowns[F.to].place;worldFoe=null
-  state.deployed=[lead,...F.ids.filter(i=>i!==lead)].slice(0,10)
   $('#panel').open&&$('#panel').close()
-  store();start()
+  state.life.war=newWar(F,plan);warReady(0);warReady(1)
+  openWar()
 }
 // Turn the stock battle line into the people who are really there.
 function lifeLine(){
@@ -409,6 +409,7 @@ function lifeLine(){
     u.attack+=Math.round((F.defend?T[F.to]:F.band?{craft:20}:T[F.from]).craft/20)
   }
 }
+// Battles saved on the older square field still end here.
 function lifeResult(win){
   const L=state.life,F=L.fight,me=L.me,left=e=>{const g=units.filter(u=>u.enemy===e);return g.reduce((s,u)=>s+Math.max(0,u.hp),0)/Math.max(1,g.reduce((s,u)=>s+u.max,0))}
   const ours=left(false),slain=wonDuel;L.fight=null;state.view='life'
@@ -418,11 +419,11 @@ function lifeResult(win){
 // Both the tactical field and the quick reckoning end here.
 function finishFight(F,win,loss,duel){
   const L=state.life,me=L.me,A=L.towns[F.from],B=L.towns[F.to],f=myForce()
-  const cost=clamp(loss*.55,.05,.6)
+  const cost=F.real?F.real[0]:clamp(loss*.55,.05,.6)
   if(F.defend){
-    if(win){B.men=Math.max(300,Math.round(B.men*(1-cost*.7)));if(A)A.men+=Math.round(F.men*.4);news(`${townName(F.to)}${josa(townName(F.to),'을','를')} 지켜 냈습니다.`,true)}
-    else seize(F.to,manOf(F.foes[0])?.f??A.f,Math.round(F.men*.7),F.foes)
-  }else settle(F.from,F.to,F.men,[...new Set([...(F.led?[lead]:[]),...F.ids])],win,cost,win?.7:.25,f)
+    if(win){B.men=Math.max(300,Math.round(B.men*(1-cost*(F.real?1:.7))));if(A)A.men+=Math.round(F.men*(F.real?1-F.real[1]:.4));news(`${townName(F.to)}${josa(townName(F.to),'을','를')} 지켜 냈습니다.`,true)}
+    else seize(F.to,manOf(F.foes[0])?.f??A.f,Math.round(F.men*(F.real?1-F.real[1]:.7)),F.foes)
+  }else settle(F.from,F.to,F.men,[...new Set([...(F.led?[lead]:[]),...F.ids])],win,cost,F.real?F.real[1]:win?.7:.25,f)
   if(F.band&&win)me.band=0
   const valor=win?26+(duel?18:0):6,merit=win?F.led?130:70:15
   if(win){me.wins++;if(!F.defend)me.cities++;heroes[lead].level=Math.min(99,heroes[lead].level+1);train('guard',22);train('force',16);progress('battle',1)}

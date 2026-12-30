@@ -232,10 +232,10 @@ function panel(title,html){
 function viewScreen(id){
   leaveCity()
   if(id!=='voyage')closeSea()
-  if(id!=='life')leaveLife()
+  if(id!=='war')closeWar()
   state.view=id
   for(const el of document.querySelectorAll('main'))el.hidden=el.id!==id
-  $('#tabs').hidden=$('header').hidden=id==='battle'||id==='voyage'||id==='life'
+  $('#tabs').hidden=$('header').hidden=id==='battle'||id==='voyage'||id==='life'||id==='war'
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===id))
   updateHUD()
 }
