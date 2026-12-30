@@ -18,7 +18,7 @@ const sideColor=s=>W.land?forceOf(s)?.color||'#777':s?'#c2321c':'#1f55d0'
 // The regiments that answer to the player.
 const mineU=u=>W.land?!!u.cmd&&u.s===myForce():u.s===0
 const myUnits=()=>wUnits().filter(mineU)
-function closeWar(){if(!warUI)return;cancelAnimationFrame(warUI.frame);warUI.gone=true;warUI=null;$('#war').replaceChildren()}
+function closeWar(){if(!warUI)return;field3D.canvas?.remove();cancelAnimationFrame(warUI.frame);warUI.gone=true;warUI=null;$('#war').replaceChildren()}
 const alive_=ui=>{if(ui.gone||warUI!==ui)throw 'gone'}
 async function openWar(){
   closeWar();W=state.life.war;useGrid(11,16)
@@ -45,7 +45,8 @@ async function openWar(){
     await Promise.all([...Object.entries(names).map(async([k,n])=>ui.img[k]=await fieldImage(n)),...new Set([...Object.values(warSoldier)])].map(async n=>{if(typeof n==='string')ui.img[n]=await fieldImage(n)}))
     await Promise.all(W.units.filter(wReal).map(async u=>{try{ui.img['o'+W.units.indexOf(u)]=await fieldImage(unitArt({id:u.id,role:u.arm==='기'?'기병':heroes[u.id].role==='기병'?'창병':heroes[u.id].role}).replace(/^assets\/|\.webp$/g,''))}catch{}}))
     alive_(ui)
-    warPaint();warZoom(1);warSync();warLoop(ui)
+    if(!await openStage(ui)){alive_(ui);warPaint();warZoom(1);warSync();warLoop(ui)}
+    alive_(ui)
     warLook(wUnits(0).find(u=>u.id===lead)||wUnits(0)[0])
     store()
     if(!W.told){W.told=1;await warOpening()}
@@ -104,15 +105,16 @@ function warKeep(g,p){
 }
 // ---------- the living layer ----------
 function warZoom(k){
+  if(warUI.cam)return landZoom(k)
   const ui=warUI,f=$('#warField'),cx=(f.scrollLeft+f.clientWidth/2)/ui.zoom,cy=(f.scrollTop+f.clientHeight/2)/ui.zoom
   ui.zoom=clamp(ui.zoom*k,Math.min(.45,f.clientWidth/warWide),1.6)
   const m=$('#warMap');m.style.width=warWide*ui.zoom+'px';m.style.height=warTall*ui.zoom+'px'
   const c=$('#warLive'),q=Math.min(2,(devicePixelRatio||1)*Math.max(1,ui.zoom));c.width=warWide*q;c.height=warTall*q;ui.q=q
   f.scrollTo(cx*ui.zoom-f.clientWidth/2,cy*ui.zoom-f.clientHeight/2);ui.stale=true
 }
-function warFocus(x,y,smooth){if(warUI.land)return landFocus(x,y,smooth);const f=$('#warField');f.scrollTo({left:x*warUI.zoom-f.clientWidth/2,top:y*warUI.zoom-f.clientHeight*.55,behavior:smooth?'smooth':'instant'})}
+function warFocus(x,y,smooth){if(warUI.cam)return landFocus(x,y,smooth);const f=$('#warField');f.scrollTo({left:x*warUI.zoom-f.clientWidth/2,top:y*warUI.zoom-f.clientHeight*.55,behavior:smooth?'smooth':'instant'})}
 function warLook(u,smooth){const v=u&&warUI.view.get(u);if(v)warFocus(v.x,v.y,smooth)}
-function warSeen(v){if(warUI.land)return landSeen(v.x,v.y);const f=$('#warField'),z=warUI.zoom,x=v.x*z-f.scrollLeft,y=v.y*z-f.scrollTop;return x>40&&y>70&&x<f.clientWidth-40&&y<f.clientHeight-30}
+function warSeen(v){if(warUI.cam)return landSeen(v.x,v.y);const f=$('#warField'),z=warUI.zoom,x=v.x*z-f.scrollLeft,y=v.y*z-f.scrollTop;return x>40&&y>70&&x<f.clientWidth-40&&y<f.clientHeight-30}
 const warHexAt=(x,y)=>{let best=-1,d=1e9;for(let p=0;p<WC*WR;p++){const [a,b]=hexXY(p),k=(a-x)**2+((b-y)*1.05)**2;if(k<d){d=k;best=p}}return d<3600?best:-1}
 function warSync(){if(W.land)return landRefresh();for(const [u,v] of warUI.view){[v.x,v.y]=hexXY(u.pos);v.men=u.men;v.back=null}warUI.stale=true;warHead()}
 function warHead(){
@@ -198,8 +200,9 @@ let warPace=1
 const warTime=ms=>ms*warPace*(warUI?.auto?.3:warUI?.fast?.38:1)
 const warPause=async ms=>{const ui=warUI;await pause(warTime(ms));alive_(ui)}
 function warTween(time,step){const ui=warUI,t0=performance.now(),d=Math.max(16,warTime(time));ui.moving=(ui.moving||0)+1;return new Promise((ok,no)=>{const f=()=>{if(ui.gone)return no('gone');const t=Math.min(1,(performance.now()-t0)/d);step(t);if(t<1)requestAnimationFrame(f);else{ui.moving--;ui.stale=true;ok()}};f()})}
-const warFx=(time,draw,late=0)=>warUI.fx.push({at:performance.now()+warTime(late),time:Math.max(30,warTime(time)),draw})
-function warWord(x,y,text,color='#fff',big){warFx(1000,(g,t)=>{g.globalAlpha=t>.7?(1-t)/.3:1;g.font=`800 ${big?24:18}px serif`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='#140b06';g.strokeText(text,x,y-40-t*24);g.fillStyle=color;g.fillText(text,x,y-40-t*24);g.globalAlpha=1})}
+// Effects are drawn in map pixels around an anchor; words stand upright whatever the angle of the eye.
+const warFx=(time,draw,late=0,x,y,word)=>warUI.fx.push({at:performance.now()+warTime(late),time:Math.max(30,warTime(time)),draw,x,y,word})
+function warWord(x,y,text,color='#fff',big){warFx(1000,(g,t)=>{g.globalAlpha=t>.7?(1-t)/.3:1;g.font=`800 ${big?24:18}px serif`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='#140b06';g.strokeText(text,x,y-40-t*24);g.fillStyle=color;g.fillText(text,x,y-40-t*24);g.globalAlpha=1},0,x,y,true)}
 async function warPlay(show){
   const ui=warUI
   for(const [kind,...a] of show){
@@ -209,10 +212,10 @@ async function warPlay(show){
     if(kind==='hit'){
       const [u,b,n]=a,vb=ui.view.get(b);if(!vb||vb.men<=0||!n)continue
       if(!warSeen(vb))warLook(b,true)
-      if(u&&ui.view.get(u)){const va=ui.view.get(u),dx=vb.x-va.x;if(Math.abs(dx)>4)va.face=Math.sign(dx)
-        if(hexFar(u.pos,b.pos)>1&&(u.arm==='노'||u.arm==='병기')){const [ax,ay,bx,by]=[va.x,va.y,vb.x,vb.y];for(let i=0;i<7;i++)warFx(300,(g,t)=>{const x=ax+(bx-ax)*t+(i-3)*6,y=ay+(by-ay)*t-30-Math.sin(t*3.14)*60;g.strokeStyle='#f6ecd0';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.06,y-(by-ay)*.06+(t<.5?7:-7));g.stroke()},i*22);await warPause(330)}
+      if(u&&ui.view.get(u)){const va=ui.view.get(u),dx=vb.x-va.x;if(Math.abs(dx)>4)va.face=Math.sign(dx);va.aim=[vb.x,vb.y];if(hexFar(u.pos,b.pos)<2)vb.aim=[va.x,va.y]
+        if(hexFar(u.pos,b.pos)>1&&(u.arm==='노'||u.arm==='병기')){const [ax,ay,bx,by]=[va.x,va.y,vb.x,vb.y];for(let i=0;i<7;i++)warFx(300,(g,t)=>{const x=ax+(bx-ax)*t+(i-3)*6,y=ay+(by-ay)*t-30-Math.sin(t*3.14)*60;g.strokeStyle='#f6ecd0';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.06,y-(by-ay)*.06+(t<.5?7:-7));g.stroke()},i*22,(ax+bx)/2,(ay+by)/2);await warPause(330)}
         else{await warTween(130,t=>va.lunge=t*16);tone(190)}
-        warFx(230,(g,t)=>{g.globalAlpha=1-t;g.strokeStyle='#fff3c2';g.lineWidth=6*(1-t);g.beginPath();g.arc(vb.x,vb.y-8,14+t*30,-.9+t,1.5+t);g.stroke();g.beginPath();g.arc(vb.x+6,vb.y,10+t*34,2.2+t,4.1+t);g.stroke();g.globalAlpha=1})
+        warFx(230,(g,t)=>{g.globalAlpha=1-t;g.strokeStyle='#fff3c2';g.lineWidth=6*(1-t);g.beginPath();g.arc(vb.x,vb.y-8,14+t*30,-.9+t,1.5+t);g.stroke();g.beginPath();g.arc(vb.x+6,vb.y,10+t*34,2.2+t,4.1+t);g.stroke();g.globalAlpha=1},0,vb.x,vb.y)
         if(va.lunge)warTween(130,t=>va.lunge=16*(1-t)).catch(()=>{})}
       vb.men=Math.max(0,vb.men-n);if(!b.men&&vb.men<=(b.left||0)+1)vb.men=0
       warWord(vb.x,vb.y,'−'+n.toLocaleString('ko'),(W.land?b.s!==myForce():b.s)?'#ffd76a':'#ff8a72')
@@ -222,9 +225,9 @@ async function warPlay(show){
     }
     if(kind==='gate'){const [u,p,n,m]=a,[x,y]=hexXY(p),va=ui.view.get(u)||{};await warTween(150,t=>va.lunge=Math.sin(t*3.14)*14);va.lunge=0;tone(88);warWord(x,y,W.land&&W.g[p]==='c'?`내구 −${n} · 병력 −${m}`:'내구 −'+n,'#ffcf5c');await warPause(200)}
     if(kind==='fire')await warPause(130)
-    if(kind==='blast'){const [p]=a,[x,y]=hexXY(p);if(!warSeen({x,y}))warFocus(x,y);tone(58);warFx(620,(g,t)=>{const l=g.createRadialGradient(x,y,4,x,y,30+t*105);l.addColorStop(0,'#fffbe0');l.addColorStop(.35,'#ffb52e');l.addColorStop(.75,'#e23d10bb');l.addColorStop(1,'#5a100000');g.globalAlpha=1-t;g.fillStyle=l;g.beginPath();g.ellipse(x,y-6,30+t*105,22+t*82,0,0,7);g.fill();g.globalAlpha=1});ui.shaker.animate([[0,0],[-7,4],[6,-5],[-3,3],[0,0]].map(([m,n])=>({transform:`translate(${m}px,${n}px)`})),{duration:warTime(300)+1});await warPause(300)}
-    if(kind==='roll'){const [p,q]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);warFx(170,(g,t)=>{const x=ax+(bx-ax)*t,y=ay+(by-ay)*t-8;g.fillStyle='#ff8a1fcc';g.beginPath();g.arc(x,y,25,0,7);g.fill();g.fillStyle='#ffe88a';g.beginPath();g.arc(x+Math.sin(t*20)*4,y,14,0,7);g.fill()});await warPause(165)}
-    if(kind==='volley'){const [p,q,k]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);for(let i=0;i<(k==='투석대'?1:6);i++)warFx(360,(g,t)=>{const x=ax+(bx-ax)*t+(i-2)*6,y=ay-50+(by-ay+30)*t-Math.sin(t*3.14)*80;if(k==='투석대'){g.fillStyle='#6d6a63';g.beginPath();g.arc(x,y,11,0,7);g.fill()}else{g.strokeStyle='#fff3cf';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.05,y-(by-ay)*.05+(t<.5?8:-8));g.stroke()}},i*25);await warPause(380)}
+    if(kind==='blast'){const [p]=a,[x,y]=hexXY(p);if(!warSeen({x,y}))warFocus(x,y);tone(58);warFx(620,(g,t)=>{const l=g.createRadialGradient(x,y,4,x,y,30+t*105);l.addColorStop(0,'#fffbe0');l.addColorStop(.35,'#ffb52e');l.addColorStop(.75,'#e23d10bb');l.addColorStop(1,'#5a100000');g.globalAlpha=1-t;g.fillStyle=l;g.beginPath();g.ellipse(x,y-6,30+t*105,22+t*82,0,0,7);g.fill();g.globalAlpha=1},0,x,y);ui.shaker.animate([[0,0],[-7,4],[6,-5],[-3,3],[0,0]].map(([m,n])=>({transform:`translate(${m}px,${n}px)`})),{duration:warTime(300)+1});await warPause(300)}
+    if(kind==='roll'){const [p,q]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);warFx(170,(g,t)=>{const x=ax+(bx-ax)*t,y=ay+(by-ay)*t-8;g.fillStyle='#ff8a1fcc';g.beginPath();g.arc(x,y,25,0,7);g.fill();g.fillStyle='#ffe88a';g.beginPath();g.arc(x+Math.sin(t*20)*4,y,14,0,7);g.fill()},0,ax,ay);await warPause(165)}
+    if(kind==='volley'){const [p,q,k]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);for(let i=0;i<(k==='투석대'?1:6);i++)warFx(360,(g,t)=>{const x=ax+(bx-ax)*t+(i-2)*6,y=ay-50+(by-ay+30)*t-Math.sin(t*3.14)*80;if(k==='투석대'){g.fillStyle='#6d6a63';g.beginPath();g.arc(x,y,11,0,7);g.fill()}else{g.strokeStyle='#fff3cf';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.05,y-(by-ay)*.05+(t<.5?8:-8));g.stroke()}},i*25,(ax+bx)/2,(ay+by)/2);await warPause(380)}
     if(kind==='enter'){const v=ui.view.get(a[0]);if(v){const y0=v.y;await warTween(260,t=>{v.fade=1-t+.001;v.y=y0-t*8});v.men=0}}
     if(kind==='word'){const [p,text]=a,[x,y]=hexXY(p);warWord(x,y,text,'#ffe9a8',true);await warPause(380)}
     if(kind==='cry'){const [u,name,crit]=a,v=ui.view.get(u);if(!v)continue;if(!warSeen(v))warLook(u,true);if(wReal(u)&&!ui.auto){const d=document.createElement('div');d.className='warCry '+((W.land?u.s!==myForce():u.s)?'them':'us')+(crit?' crit':'');d.innerHTML=`<img src="${face(u.id)}" alt=""><b>${name}</b><small>${u.n}</small>`;$('#war').append(d);setTimeout(()=>d.remove(),warTime(850))}else warWord(v.x,v.y,name,'#ffe26a',true);tone(620);await warPause(wReal(u)?620:300)}
@@ -359,7 +362,7 @@ function warHelpBox(){notice('군단 전투',`<h4>이기는 법</h4>공격군은
   <h4>병기와 적성</h4>창은 기병에, 기병은 극병에, 극은 창병에 강합니다. 노는 두 칸 밖을 쏘고, 병기는 느리지만 성문과 시설을 세 배로 부숩니다. 적성 B는 첫째, A는 둘째, S는 셋째 전법까지 씁니다. C는 전법을 쓰지 못합니다.
   <h4>전법으로 옮기기</h4>창은 밀어내고, 극은 끌어당기거나 여럿을 베고, 기병은 밀고 따라붙거나 뚫고 지나갑니다. 밀린 적이 벽이나 다른 부대에 부딪히면 더 다치고, 불이나 함정으로 밀면 그대로 당합니다.
   <h4>지원 공격</h4>의형제와 배필, 친밀도 60이 넘는 벗, 핏줄이 같은 적을 에워싸면 함께 칩니다.
-  <h4>건설</h4>자재로 진·태고대·궁노대·투석대·토루를 세웁니다. 화종과 화구는 불이 닿으면 터지고 둘레의 다른 화종까지 잇따라 터뜨립니다. 아군도 다치니 거리를 두세요.
+  <h4>건설</h4>자재로 진·태고대·궁노대·투석대·토루를 세웁니다. 막사 곁에서 쉬면 병사와 기력이 돌아오고, 세 차례에 걸쳐 짓는 성채는 들판의 작은 성이 되어 둘레를 지킵니다. 화종과 화구는 불이 닿으면 터지고 둘레의 다른 화종까지 잇따라 터뜨립니다. 아군도 다치니 거리를 두세요.
   <h4>계략</h4>기력을 씁니다. 화계는 바람 부는 쪽으로 번지고 비와 눈에는 꺼집니다. 위보에 걸린 적은 뒤로 물러나고, 교란에 걸리면 이틀 동안 움직이지 못합니다.
   <h4>부장</h4>병력보다 장수가 많으면 남은 장수는 부장이 되어 모자란 능력과 적성을 채웁니다.
   <h4>진형</h4>한 차례에 한 번 행동을 쓰지 않고 바꿉니다. 에워싸기에는 학익, 버티기에는 방원이 좋습니다.

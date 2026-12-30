@@ -4,12 +4,13 @@ const landWide=(LC+.5)*HXW,landTall=LR*HXR+130,CHUNK=512
 let landCam=null
 const landChunks=new Map()
 function landFocus(x,y,smooth){
+  if(!warUI.flat)return stageFocus(x,y,smooth)
   const c=landCam;if(!smooth){c.x=x;c.y=y;c.to=null;landClamp();return}
   c.to=[x,y]
 }
 function landClamp(){const c=landCam,b=$('#landView');if(!b)return;const w=b.clientWidth/c.z/2,h=b.clientHeight/c.z/2;c.x=landWide<2*w?landWide/2:clamp(c.x,w,landWide-w);c.y=landTall<2*h?landTall/2:clamp(c.y,h,landTall-h)}
-const landSeen=(x,y)=>{const b=$('#landView'),c=landCam;return b&&Math.abs(x-c.x)*c.z<b.clientWidth/2-30&&Math.abs(y-c.y)*c.z<b.clientHeight/2-50}
-const landNearView=(x,y,m=120)=>{const b=$('#landView'),c=landCam;return Math.abs(x-c.x)*c.z<b.clientWidth/2+m*c.z&&Math.abs(y-c.y)*c.z<b.clientHeight/2+m*c.z}
+const landSeen=(x,y)=>{if(!warUI.flat){const [a,c]=field3D.toScreen(x,y),b=$('#landView');return a>40&&c>90&&a<b.clientWidth-40&&c<b.clientHeight-70}const b=$('#landView'),c=landCam;return b&&Math.abs(x-c.x)*c.z<b.clientWidth/2-30&&Math.abs(y-c.y)*c.z<b.clientHeight/2-50}
+const landNearView=(x,y,m=120)=>{if(!warUI.flat){const [a,c]=field3D.toScreen(x,y),b=$('#landView');return a>-m&&c>-m&&a<b.clientWidth+m&&c<b.clientHeight+m}const b=$('#landView'),c=landCam;return Math.abs(x-c.x)*c.z<b.clientWidth/2+m*c.z&&Math.abs(y-c.y)*c.z<b.clientHeight/2+m*c.z}
 // ---------- opening ----------
 async function openLand(focus){
   const L=state.life;L.view='land';state.view='life'
@@ -18,12 +19,13 @@ async function openLand(focus){
   const el=$('#war')
   el.innerHTML=`<div class="warTop"><button id="landMe" aria-label="내 정보"><img src="${face(lead)}" alt=""></button><div class="warDay"><b id="warDay"></b><small id="warSky"></small></div><div class="landSums"><small id="landSum"></small></div>
       <nav class="toolbox"><button id="landCity">${toolIcon('castle')}<span>도시로</span></button><button id="warZoomIn">${toolIcon('plus')}<span>확대</span></button><button id="warZoomOut">${toolIcon('minus')}<span>축소</span></button><button id="landList">${toolIcon('list')}<span>부대</span></button><button id="landPowers">${toolIcon('flag')}<span>세력</span></button><button id="warMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="warHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
-    <div id="landView"><canvas id="landCanvas"></canvas><canvas id="landMini" width="126" height="118" aria-label="천하 축소 지도"></canvas></div>
+    <div id="landView"><canvas id="landCanvas"></canvas><div id="landSide"></div><div id="landLog" aria-live="off"></div><div id="landRound"><canvas id="landMini" width="156" height="156" aria-label="천하 축소 지도"></canvas><i>北</i></div></div>
     <div id="warCard"></div><div id="warFoot"><p id="warSay" role="status"></p><button id="landQuick" aria-pressed="false">빠르게</button><button id="warEndTurn" class="primary">다음 순 ›</button></div>`
-  const at=hexXY(landMine()[0]?.pos??landTowns[herePlace()])
+  const at=hexXY(focus??landMine()[0]?.pos??landTowns[herePlace()]);warUI={flat:field3D.broken,gone:true}
+  if(!field3D.broken){field3D.lens.x=field3D.vx(at[0]);field3D.lens.z=field3D.vz(at[1]);field3D.lens.far=landFar_}
   landCam??={x:at[0],y:at[1],z:clamp(innerWidth/900,.5,.85),to:null}
   if(focus!==undefined)[landCam.x,landCam.y]=hexXY(focus);else if(landMine().length)[landCam.x,landCam.y]=at
-  const ui=warUI={land:true,shaker:$('#landCanvas'),sel:null,mode:null,busy:true,auto:false,fast:false,view:new Map(),fx:[],zoom:1,img:{},frame:0,born:performance.now()}
+  const ui=warUI={land:true,cam:true,flat:field3D.broken,shaker:$('#landView'),sel:null,mode:null,busy:true,auto:false,fast:false,view:new Map(),fx:[],zoom:1,img:{},frame:0,born:performance.now()}
   const calm=go=>()=>ui.busy?toast('움직임이 끝난 뒤 열 수 있습니다.'):go()
   $('#landMe').onclick=calm(()=>lifeSheet(lead));$('#landCity').onclick=()=>{if(ui.busy)return;if(manOf(lead).out)return toast('부대를 이끌고 나와 있습니다. 우리 도시에 들어가면 돌아갈 수 있습니다.');L.view='city';closeWar();openLife()}
   $('#warZoomIn').onclick=()=>landZoom(1.3);$('#warZoomOut').onclick=()=>landZoom(.77);$('#landList').onclick=calm(landRoster);$('#landPowers').onclick=calm(()=>lifePowers())
@@ -32,10 +34,15 @@ async function openLand(focus){
   $('#warEndTurn').onclick=()=>{if(!ui.busy)landTurn()}
   landHands($('#landCanvas'))
   $('#landMini').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();landFocus((e.clientX-r.left)/r.width*landWide,(e.clientY-r.top)/r.height*landTall)}
+  el.classList.add('ink')
   try{
+    landLoading(true)
     const names={earthMap:'earth',turf:'ground-day',dirt:'ground-earth',leaf:'ground-leaf',water:'ground-water',nature:'bf-day',works:'bf-camp'}
     await Promise.all([...Object.entries(names).map(async([k,n])=>ui.img[k]=await fieldImage(n)),...new Set(Object.values(warSoldier))].map(async n=>{if(typeof n==='string')ui.img[n]=await fieldImage(n)}))
-    alive_(ui);landRefresh();landLoop(ui);ui.busy=false
+    alive_(ui)
+    if(!ui.flat&&!await openStage(ui))ui.flat=true
+    alive_(ui);landRefresh();if(ui.flat)landLoop(ui);ui.busy=false
+    landLoading(false)
     const mine=landMine();landPickFirst(mine);warSay(mine.length?'부대를 골라 움직이거나 ‘다음 순’을 누르세요.':'도시를 누르면 출진하거나 길을 떠날 수 있습니다.')
     store();if(!$('#panel').open&&!$('#notice').open)nextLifeCard()
   }catch(e){if(e!=='gone'){console.error(e);toast('지도를 불러오지 못했습니다. 다시 열어 주세요.')}}
@@ -51,6 +58,7 @@ function landRefresh(){
 // Portrait figures are fetched as the people appear.
 function landArt(u){const ui=warUI;if(!wReal(u)||u.art_===ui)return;const key='u'+u.k;if(key in ui.img)return;ui.img[key]=null;fieldImage(unitArt({id:u.id,role:u.arm==='기'?'기병':heroes[u.id].role==='기병'?'창병':heroes[u.id].role}).replace(/^assets\/|\.webp$/g,'')).then(i=>{ui.img[key]=i;ui.stale=true}).catch(()=>{})}
 function landHead(){
+  landSidebar()
   const f=myForce(),mine=landMine()
   $('#warDay').textContent=`${state.year}년 ${state.month}월 ${decadeName()}`
   $('#warSky').textContent=`${warSky[W.sky]}${W.wind[1]?' · '+hexDirs[W.wind[0]][0]+'쪽 바람':''}`
@@ -59,6 +67,7 @@ function landHead(){
 }
 // ---------- hands on the map ----------
 function landZoom(k,cx,cy){
+  if(!warUI.flat)return stageZoom(k,cx,cy)
   const c=landCam,b=$('#landView'),z=clamp(c.z*k,Math.max(.13,Math.min(b.clientWidth/landWide,b.clientHeight/landTall)),1.5)
   if(cx!==undefined){const dx=(cx-b.clientWidth/2),dy=(cy-b.clientHeight/2);c.x+=dx/c.z-dx/z;c.y+=dy/c.z-dy/z}
   c.z=z;c.to=null;landClamp();warUI.stale=true
@@ -70,18 +79,18 @@ function landHands(el){
   el.onpointermove=e=>{
     const was=pts.get(e.pointerId);if(!was)return;const now=spot(e),dx=now[0]-was[0],dy=now[1]-was[1];pts.set(e.pointerId,now)
     if(pts.size===2){const [a,b]=[...pts.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)landZoom(g/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=g}
-    moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){const k=pts.size;landCam.x-=dx/landCam.z/k;landCam.y-=dy/landCam.z/k;landCam.to=null;landClamp();warUI.stale=true}
+    moved+=Math.abs(dx)+Math.abs(dy);if(moved>8&&!warUI.flat)stagePan(dx/pts.size,dy/pts.size);else if(moved>8){const k=pts.size;landCam.x-=dx/landCam.z/k;landCam.y-=dy/landCam.z/k;landCam.to=null;landClamp();warUI.stale=true}
   }
-  const up=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);gap=0;if(!p||moved>8||e.type==='pointercancel')return;const b=$('#landView'),c=landCam;landTap(c.x+(p[0]-b.clientWidth/2)/c.z,c.y+(p[1]-b.clientHeight/2)/c.z)}
+  const up=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);gap=0;if(!p||moved>8||e.type==='pointercancel')return;if(!warUI.flat){landTap(...field3D.fromScreen(p[0],p[1]));return}const b=$('#landView'),c=landCam;landTap(c.x+(p[0]-b.clientWidth/2)/c.z,c.y+(p[1]-b.clientHeight/2)/c.z)}
   el.onpointerup=el.onpointercancel=up
   el.onwheel=e=>{e.preventDefault();const [x,y]=spot(e);landZoom(e.deltaY<0?1.15:.87,x,y)}
 }
-function landHexAt(x,y){let best=-1,d=1e9;const r=Math.round((y-warTop)/HXR);for(let j=Math.max(0,r-1);j<=Math.min(LR-1,r+1);j++)for(let i=Math.max(0,Math.floor(x/HXW)-1);i<=Math.min(LC-1,Math.floor(x/HXW)+1);i++){const p=hp_(i,j),[a,b]=hexXY(p),k=(a-x)**2+((b-y)*1.05)**2;if(k<d){d=k;best=p}}return best}
+function landHexAt(x,y){let best=-1,d=1e9;const r=Math.round((y-warTop)/HXR);for(let j=Math.max(0,r-1);j<=Math.min(WR-1,r+1);j++)for(let i=Math.max(0,Math.floor(x/HXW)-1);i<=Math.min(WC-1,Math.floor(x/HXW)+1);i++){const p=hp_(i,j),[a,b]=hexXY(p),k=(a-x)**2+((b-y)*1.05)**2;if(k<d){d=k;best=p}}return best}
 function landTap(x,y){
   const ui=warUI;if(!ui||ui.busy)return
   let p=landHexAt(x,y)
   // Far out, a city is easier to mean than to hit.
-  if(landCam.z<.55&&!wAt(p)){const near=landTowns.map((q,t)=>[Math.hypot(hexXY(q)[0]-x,hexXY(q)[1]-y)*landCam.z,q]).sort((a,b)=>a[0]-b[0])[0];if(near[0]<26)p=near[1]}
+  if(W.land&&!wAt(p)&&(ui.flat?landCam.z<.55:field3D.lens.far>15)){const k=ui.flat?landCam.z:1/field3D.lens.far*8;const near=landTowns.map((q,t)=>[Math.hypot(hexXY(q)[0]-x,hexXY(q)[1]-y)*k,q]).sort((a,b)=>a[0]-b[0])[0];if(near[0]<26)p=near[1]}
   warTap(p)
 }
 // ---------- orders that only make sense here ----------
@@ -240,7 +249,7 @@ function landLoop(ui){
   ui.frame=requestAnimationFrame(tick)
 }
 function landDraw(now){
-  const ui=warUI,cv=$('#landCanvas'),b=$('#landView'),c=landCam;if(!cv||!W?.land)return
+  const ui=warUI,cv=$('#landCanvas'),b=$('#landView'),c=landCam;if(!cv||!W?.land||!ui?.land||!ui.img.works)return
   const q=Math.min(2,devicePixelRatio||1),w=b.clientWidth,h=b.clientHeight;if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q);landClamp()}
   const g=cv.getContext('2d'),z=c.z,k=z*q,ox=Math.round(w*q/2-c.x*k),oy=Math.round(h*q/2-c.y*k);g.setTransform(1,0,0,1,0,0);g.fillStyle='#24699a';g.fillRect(0,0,cv.width,cv.height);g.setTransform(k,0,0,k,ox,oy)
   const x0=c.x-w/z/2,y0=c.y-h/z/2,x1=c.x+w/z/2,y1=c.y+h/z/2,half=k<.62;let fresh=0
@@ -271,6 +280,7 @@ function landDraw(now){
   if(now-(ui.mini||0)>300||ui.moving){ui.mini=now;landMiniDraw(x0,y0,x1,y1)}
 }
 function landMiniDraw(x0,y0,x1,y1){
+  if(!$('#landMini'))return
   const m=$('#landMini'),g=m.getContext('2d'),sx=m.width/landWide,sy=m.height/landTall;g.drawImage(warUI.img.earthMap,0,0,m.width,m.height)
   landTowns.forEach((p,t)=>{const [x,y]=hexXY(p),T=state.life.towns[t];g.fillStyle=T.f<0?'#ccc':forceOf(T.f).color;g.fillRect(x*sx-2.5,y*sy-2.5,5,5);g.strokeStyle='#fff9';g.lineWidth=.6;g.strokeRect(x*sx-2.5,y*sy-2.5,5,5)})
   for(const u of W.units){const [x,y]=hexXY(u.pos);g.fillStyle=mineU(u)?'#ffe95e':'#fff';g.beginPath();g.arc(x*sx,y*sy,mineU(u)?2.6:1.5,0,7);g.fill()}
@@ -290,5 +300,6 @@ function landHelp(){notice('천하 지도',`<h4>한 장의 천하</h4>모든 세
   <h4>행군</h4>부대를 누르면 푸른 칸이 이번 순에 갈 수 있는 곳입니다. 행선지를 정해 두면 ‘다음 순’마다 스스로 나아가 싸웁니다. 길은 빠르고, 숲과 언덕과 강은 느립니다. 산과 바다는 지나갈 수 없습니다.
   <h4>군량</h4>부대는 군량을 싣고 나갑니다. 다 떨어지면 기력과 병사가 줄어드니 그 전에 우리 도시로 들어가세요.
   <h4>싸움</h4>들판에서 만난 적과는 지도 위에서 전법·계략·건설로 싸웁니다. 산으로 밀치거나 불로 몰아넣을 수 있습니다.
+  <h4>막사와 성채</h4>긴 원정에는 길목에 막사(금 200)를 세우세요. 곁의 부대는 군량이 줄지 않고 병사와 기력이 돌아옵니다. 성채(금 480)는 세 순에 걸쳐 완성되는 임시 성으로, 방어를 높이고 다가오는 적을 쏩니다.
   <h4>공성</h4>성을 치면 내구와 병력이 함께 줄고, 어느 하나가 바닥나면 함락됩니다. ‘성 앞 전장’을 고르면 둘레의 부대를 모아 성문 앞에서 한 번에 결판을 냅니다.
   <h4>오가는 사람</h4>깃발 단 수레는 세력의 수송대, 이름표가 붙은 말은 자리를 옮기는 장수입니다. 이름 없는 상인과 농부도 길을 오갑니다.`)}

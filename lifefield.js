@@ -124,7 +124,7 @@ function landThink(u){
       if(!bestMove||v>bestMove.v)bestMove={v,p,e}
     }
     for(const t of cities){const d=hexFar(p,landTowns[t]);if(d<=Math.max(1,Math.min(2,warRange(u)))){const hit=gateHurt(u)*1.25,v=(t===u.goal?30:12)+45*Math.min(1,hit/Math.max(1,cityHp(t)))-34*siegeBack({...u,pos:p},t)/u.men-at.c*.3;if(!bestMove||v>bestMove.v)bestMove={v,p,t}}}
-    for(const [q,f] of Object.entries(W.fac))if(foeSide(f.s,u.s)&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:20,투석대:24,태고대:14,진:11})[f.k]||4;if(!bestMove||v-away>bestMove.v)bestMove={v:v-away,p,work:+q}}
+    for(const [q,f] of Object.entries(W.fac))if(foeSide(f.s,u.s)&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:20,투석대:24,막사:13,성채:9,태고대:14,진:11})[f.k]||4;if(!bestMove||v-away>bestMove.v)bestMove={v:v-away,p,work:+q}}
   }
   if(plot&&(!bestMove||plot[0]>bestMove.v))return warPlot(u,plot[2],plot[1])
   if(bestMove&&bestMove.v>3){
@@ -135,7 +135,7 @@ function landThink(u){
     return show
   }
   if(!u.moved){
-    if(!u.cmd&&hostile&&hexFar(u.pos,goal)<5&&forceOf(u.s).gold>600&&maybe(.12)){const k=anyOf(['태고대','진','궁노대']),p=hexNear[u.pos].find(p=>workOk(u,p,k)&&W.g[p]!=='d');if(p!==undefined)return warBuild(u,p,k)}
+    if(!u.cmd&&hostile&&hexFar(u.pos,goal)<5&&forceOf(u.s).gold>600&&maybe(.12)){const k=anyOf(['태고대','진','궁노대','막사']),p=hexNear[u.pos].find(p=>workOk(u,p,k)&&W.g[p]!=='d');if(p!==undefined)return warBuild(u,p,k)}
     let to=u.pos;for(const [p,at] of range)if(!at.busy&&!W.fires[p]&&dist[p]<dist[to]-.01)to=p
     if(to!==u.pos){show.push(...warWalk(u,warPath(range,to)));if(u.men&&u.pos===goal){landEnter(u);show.push(['enter',u])}}
     else if(range.size<4){const wall=hexNear[u.pos].find(p=>solidWork(workAt(p))&&foeSide(workAt(p).s,u.s));if(wall!==undefined)hitWork(u,wall,show)}
@@ -163,11 +163,11 @@ function landDawn(){
     W.fires[p]--
     for(let d=0;d<6;d++){const q=hexStep(p,d);if(q<0)continue;const c=W.g[q],gap=Math.min((d-W.wind[0]+6)%6,(W.wind[0]-d+6)%6);if(['화종','화구'].includes(workAt(q)?.k)){if(maybe(.55))burst(q,null,show);continue}if('.fhd'.includes(c)&&!W.fires[q]&&maybe((gap?gap===1?.06:0:.15)*W.wind[1]*(c==='f'?1.7:.7)))W.fires[q]=3}
   }
-  for(const u of W.units){if(!u.men)continue;u.food--;u.mo=clamp(u.mo+(u.food>0?u.mo<100?4+(uHas(u,'교련')?1:0):0:-16),0,120);if(u.food<=0){u.men=Math.round(u.men*.9);if(u.men<100)u.men=0}if(uHas(u,'의술')&&u.men<u.max)u.men=Math.min(u.max,u.men+Math.round((u.max-u.men)*.06))}
+  for(const u of W.units){if(!u.men)continue;if(!nearWork(u,'막사')&&!nearWork(u,'성채'))u.food--;u.mo=clamp(u.mo+(u.food>0?u.mo<100?4+(uHas(u,'교련')?1:0):0:-16),0,120);if(u.food<=0){u.men=Math.round(u.men*.9);if(u.men<100)u.men=0}if(uHas(u,'의술')&&u.men<u.max)u.men=Math.min(u.max,u.men+Math.round((u.max-u.men)*.06))}
   for(let t=0;t<48;t++){const T=L.towns[t],max=cityMax(t);cityHp(t);if(T.hot>0)T.hot--;else T.hp=Math.min(max,T.hp+max*.09)
     // Arrows from the wall on whoever camps beneath it.
     if(T.f>=0)for(const u of W.units)if(u.men&&foeSide(u.s,T.f)&&hexFar(u.pos,landTowns[t])===1)show.push(['hit',null,u,warWound(u,40+T.men/70+T.craft*.8,null,1)])}
-  for(const [p,f] of Object.entries(W.fac)){f.age=(f.age||0)+1;if(f.age>18||!forceOf(f.s)||!townsOf(f.s).length)delete W.fac[p]}
+  for(const [p,f] of Object.entries(W.fac)){f.age=(f.age||0)+1;if(f.age>(['막사','성채'].includes(f.k)?90:18)||!forceOf(f.s)||!townsOf(f.s).length)delete W.fac[p]}
   W.day++;warSkyTurn();landTidy();landAlarm();return show
 }
 // Word reaches the hero when the enemy stands before their own city.

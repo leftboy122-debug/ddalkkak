@@ -153,3 +153,25 @@
 @media(max-height:480px){#landMini{width:88px;height:82px}.landSums small{font-size:11px}}
 #warCard:empty{display:none}
 @media(max-width:700px){#war:has(#landView) .warTop .toolbox{order:4;flex-basis:100%;margin:0}#war:has(#landView) .warTop .toolbox button{flex:1;width:auto}#war:has(#landView) .landSums{order:0;flex-basis:auto}#war:has(#landView) .warDay{flex:none}}
+/* 수묵 전장: dark plates over a painted land */
+#field3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#war.ink{background:#12181b;color:#e9e4d2;--gold:#e9cf8e;--white:#f3efe2;--muted:#b9b8a9;--ink:#e9e4d2}
+#war.ink .warTop{background:linear-gradient(#34434a,#1d282e 60%,#141c21);border-bottom:2px solid #7d8f8f;color:#f1ead4;box-shadow:0 2px 8px #000a;z-index:2}
+#war.ink small{color:#c9c9ba}#war.ink .warDay b,#war.ink .warSums strong{color:#f6e7bd;text-shadow:0 1px 2px #000}
+#war.ink button{background:linear-gradient(#46565c,#26333a 55%,#1b262c);color:#f4ecd2;border:1px solid #8fa09f;box-shadow:inset 0 1px 0 #ffffff2e,0 1px 3px #0008;text-shadow:0 1px 1px #000}
+#war.ink button:hover:not(:disabled){background:linear-gradient(#5b7077,#32444c)}#war.ink button:disabled{opacity:.48}
+#war.ink .on,#war.ink .primary,#war.ink button[aria-pressed=true]{background:linear-gradient(#a5532c,#6f2c13 60%,#4f1c0a);border-color:#e0b36a}
+#war.ink #warCard,#war.ink #warFoot{background:linear-gradient(#222d33,#141c21);border-color:#7d8f8f;color:#efe9d6}
+#war.ink .warFace b{color:#f8e6b4}#war.ink .warFace small b,#war.ink .gain{color:#ffce73!important}#war.ink .warFace img{border-color:#9fb0ae}#war.ink #warSay,#war.ink .warWait{color:#ece5cf}
+#war.ink #landMe{padding:0}#war.ink #landView{background:#aab1a6}
+#war.ink #landView:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #10181cb0,inset 0 0 18px #0a0f12a0}
+#landRound{position:absolute;right:10px;bottom:10px;width:164px;height:164px;border-radius:50%;padding:4px;background:conic-gradient(from 45deg,#8d9c9a,#3c4a50 12%,#a7b4b0 25%,#37444a 38%,#93a19e 50%,#3a474d 62%,#a7b4b0 75%,#37444a 88%,#8d9c9a);box-shadow:0 3px 12px #000b,inset 0 0 0 2px #1a2328;z-index:2}
+#landRound #landMini{position:static;display:block;width:100%;height:100%;border:0;border-radius:50%;box-shadow:inset 0 0 0 2px #1a2328;filter:saturate(.7)}
+#landRound i{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font:800 12px/19px serif;width:20px;height:20px;text-align:center;border-radius:50%;background:#1d282e;border:1px solid #b9c4bf;color:#ffe3a0}
+#landSide{position:absolute;left:10px;top:10px;width:150px;display:grid;gap:1px;max-height:calc(100% - 150px);overflow:auto;z-index:2}
+#landSide:empty,#landLog:empty{display:none}
+#landSide>b{padding:4px 8px;font:700 13px var(--serif);background:#1a242beb;border:1px solid #7d8f8f;color:#ffe3a0}
+#war.ink #landSide button{min-height:27px;padding:1px 8px;text-align:left;font-size:13px;background:#131b20d8;border:0;border-bottom:1px solid #ffffff1f;border-radius:0;display:flex;align-items:center;gap:2px;box-shadow:none}#war.ink #landSide button small{margin-left:auto}#war.ink #landSide .on{background:#7a3a18e8}#landSide .done{opacity:.6}
+#landLog{position:absolute;left:10px;bottom:10px;width:min(330px,40%);background:#10171bd0;border:1px solid #7d8f8f;padding:4px 9px;z-index:2;pointer-events:none}#landLog p{margin:0;font-size:12.5px;line-height:1.55;color:#cfe6b4}
+#landWait{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:#1a2328;color:#f0e4c2;font:800 20px var(--serif)}
+@media(max-width:700px),(max-height:480px){#landSide,#landLog{display:none}#landRound{width:104px;height:104px;right:6px;bottom:6px}}

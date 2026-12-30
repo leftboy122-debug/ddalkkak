@@ -38,7 +38,7 @@ const armBest=id=>['창','극','기','노'].map(a=>[a,aptOf(id,a)]).sort((a,b)=>
 // 계략: 기력, 사거리, 설명
 const warPlots={화계:[10,2,'불을 놓는다 · 화종과 화구에 닿으면 터진다'],소화:[8,2,'타오르는 불을 끈다'],위보:[15,3,'거짓 명령으로 물러나게 한다'],교란:[15,3,'이틀 동안 명령을 듣지 못하게 한다'],매도:[8,3,'욕설로 기력을 꺾는다'],격려:[10,2,'우리 부대의 기력을 올리고 혼란을 푼다']}
 // 시설: 자재, 내구, 설명, 필요한 기술
-const warWorks={진:[4,900,'두 칸 안 아군의 방어 +15%, 날마다 기력 +3',0],태고대:[4,450,'두 칸 안 아군의 공격 +12%, 날마다 기력 +4',0],궁노대:[4,500,'날마다 세 칸 안의 적에게 화살을 쏜다',0],투석대:[6,550,'날마다 두세 칸 밖의 적에게 돌을 날린다',45],토루:[1,380,'길을 막는 흙벽',0],화종:[2,60,'불이 닿으면 터져 둘레를 태운다',0],화구:[3,60,'불이 닿으면 놓은 방향으로 네 칸을 굴러간다',30],함정:[1,1,'숨은 구덩이 · 밟은 적은 멈추고 다친다',0]}
+const warWorks={진:[4,900,'두 칸 안 아군의 방어 +15%, 날마다 기력 +3',0],태고대:[4,450,'두 칸 안 아군의 공격 +12%, 날마다 기력 +4',0],막사:[5,700,'한 칸 둘레 아군이 쉬는 곳 · 병사가 돌아오고 기력 +6, 군량을 대 준다',0],성채:[12,2400,'들판에 세우는 작은 성 · 두 칸 안 방어 +25%, 기력 +5, 군량, 화살',0],궁노대:[4,500,'날마다 세 칸 안의 적에게 화살을 쏜다',0],투석대:[6,550,'날마다 두세 칸 밖의 적에게 돌을 날린다',45],토루:[1,380,'길을 막는 흙벽',0],화종:[2,60,'불이 닿으면 터져 둘레를 태운다',0],화구:[3,60,'불이 닿으면 놓은 방향으로 네 칸을 굴러간다',30],함정:[1,1,'숨은 구덩이 · 밟은 적은 멈추고 다친다',0]}
 const solidWork=f=>f&&f.k!=='함정'
 const workAt=p=>W.fac[p]
 const nearWork=(u,k,p=u.pos)=>Object.entries(W.fac).some(([q,f])=>f.k===k&&f.s===u.s&&!f.wait&&hexFar(+q,p)<=2)
@@ -143,7 +143,7 @@ const coverAt=p=>({f:1.16,h:1.2,c:1.08,r:.74,g:1.5,k:1.3,q:1.12,b:.85})[W.g[p]]|
 function warHurt(a,b,mul=1,at=a.pos){
   const near=hexFar(at,b.pos)<=1,pals=near?hexNear[b.pos].filter(p=>{const e=wAt(p);return e&&e!==a&&e.s===a.s}).length:0
   const atk=(a.force*.5+a.guard*.3+a.lv+a.xa+20)*warForms[a.f][0]*(a.plan==='rush'?1.07:1)*aptPower[a.apt]*(a.arm==='병기'?.62:a.arm==='노'?near?.72:.92:1)*(nearWork(a,'태고대',at)?1.12:1)*(1+craftOf(a)/420)
-  const def=(b.guard*.55+b.force*.2+b.lv+b.xd+20)*warForms[b.f][1]*coverAt(b.pos)*(b.arm==='극'?1.13:b.arm==='병기'?.68:b.arm==='노'?.93:1)*(nearWork(b,'진')?1.15:1)*(b.plan==='guard'?1.1:1)
+  const def=(b.guard*.55+b.force*.2+b.lv+b.xd+20)*warForms[b.f][1]*coverAt(b.pos)*(b.arm==='극'?1.13:b.arm==='병기'?.68:b.arm==='노'?.93:1)*(nearWork(b,'성채')?1.25:nearWork(b,'진')?1.15:1)*(b.plan==='guard'?1.1:1)
   return Math.round(a.men**.82*.66*atk/def*(.55+a.mo/111)*typeEdge(a.arm,b.arm)*(1+Math.min(3,pals)*(a.f==='학익'?.18:.09))*(b.conf?1.25:1)*mul)
 }
 const gateHurt=(u,mul=1)=>Math.round(u.men**.82*.42*({창:1,극:1.15,기:.62,노:.42,병기:3})[u.arm]*(1+craftOf(u)/200)*(.6+u.mo/125)*warForms[u.f][0]*mul)
@@ -249,16 +249,17 @@ function warPlot(a,p,name){
 }
 // ---------- building ----------
 const workOk=(u,p,k)=>hexFar(u.pos,p)===1&&!wAt(p)&&!workAt(p)&&!W.fires[p]&&(W.land?'.fhd':'.fhc').includes(W.g[p])&&stockOf(u.s)>=warWorks[k][0]&&craftOf(u)>=warWorks[k][3]
-function warBuild(u,p,k){const hp=Math.round(warWorks[k][1]*(uHas(u,'축성')?1.5:1));payStock(u.s,warWorks[k][0]);W.fac[p]={k,s:u.s,hp,max:hp,wait:['화종','화구','함정','토루'].includes(k)||uHas(u,'축성')?0:1,d:dirTo(u.pos,p)};wLog(`${u.n}${josa(u.n,'이','가')} ${k}${josa(k,'을','를')} 놓았습니다.`);return [['word',p,k]]}
+function warBuild(u,p,k){const hp=Math.round(warWorks[k][1]*(uHas(u,'축성')?1.5:1));payStock(u.s,warWorks[k][0]);W.fac[p]={k,s:u.s,hp,max:hp,wait:['화종','화구','함정','토루'].includes(k)?0:(k==='성채'?3:1)-(uHas(u,'축성')?1:0),d:dirTo(u.pos,p)};wLog(`${u.n}${josa(u.n,'이','가')} ${k}${josa(k,'을','를')} 놓았습니다.`);return [['word',p,k]]}
 function hitWork(u,p,show,mul=1){const f=workAt(p),n=Math.round(gateHurt(u,mul*mild())*1.15);if(f.k==='화종'||f.k==='화구'){delete W.fac[p];show.push(['word',p,'치웠다']);return}f.hp-=n;show.push(['gate',u,p,n]);if(f.hp<=0){delete W.fac[p];show.push(['word',p,f.k+' 파괴']);payStock(u.s,-1)}}
 // Towers loose their volleys at dawn.
 function workDawn(show){
   for(const [k,f] of Object.entries(W.fac)){
     const p=+k;if(f.wait){f.wait--;continue}
     if(f.k==='진'||f.k==='태고대')for(const u of wUnits(f.s))if(hexFar(u.pos,p)<=2)u.mo=Math.min(100,Math.max(u.mo,u.mo+(f.k==='진'?3:4)))
-    const range=f.k==='궁노대'?[1,3]:f.k==='투석대'?[2,3]:null;if(!range)continue
+    if(f.k==='막사'||f.k==='성채')for(const u of wUnits(f.s)){const d=hexFar(u.pos,p);if(d>(f.k==='막사'?1:2))continue;u.mo=Math.min(100,Math.max(u.mo,u.mo+(f.k==='막사'?6:5)));if(f.k==='막사'&&u.men<u.max)u.men+=Math.round((u.max-u.men)*.08)}
+    const range=f.k==='성채'?[1,2]:f.k==='궁노대'?[1,3]:f.k==='투석대'?[2,3]:null;if(!range)continue
     const e=wUnits().filter(u=>foeSide(f.s,u.s)).filter(u=>{const d=hexFar(u.pos,p);return d>=range[0]&&d<=range[1]}).sort((a,b)=>b.men-a.men)[0]
-    if(e)show.push(['volley',p,e.pos,f.k],['hit',null,e,warWound(e,f.k==='궁노대'?110+(W.land?30:W.craft[f.s])*1.4+e.men*.02:190+(W.land?45:W.craft[f.s])*2+e.men*.035,null,2)])
+    if(e)show.push(['volley',p,e.pos,f.k],['hit',null,e,warWound(e,f.k!=='투석대'?110+(W.land?30:W.craft[f.s])*1.4+e.men*.02:190+(W.land?45:W.craft[f.s])*2+e.men*.035,null,2)])
   }
 }
 // Walk along a path; a hidden pit ends it.
@@ -329,7 +330,7 @@ function warThink(u){
       if(!bestMove||v>bestMove.v)bestMove={v,p,e}
     }
     if(att)for(const g of Object.keys(W.gates))if(W.gates[g]>0&&hexFar(p,+g)<=Math.min(2,warRange(u))){const v=14+gateHurt(u)/45-at.c*.4-(u.boss?16:0);if(!bestMove||v>bestMove.v)bestMove={v,p,gate:+g}}
-    for(const [q,f] of Object.entries(W.fac))if(f.s!==u.s&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:26,투석대:30,태고대:20,진:16,화종:7,화구:9,토루:5})[f.k]-at.c*.4-(u.boss?14:0);if(!bestMove||v>bestMove.v)bestMove={v,p,work:+q}}
+    for(const [q,f] of Object.entries(W.fac))if(f.s!==u.s&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:26,투석대:30,막사:14,성채:10,태고대:20,진:16,화종:7,화구:9,토루:5})[f.k]-at.c*.4-(u.boss?14:0);if(!bestMove||v>bestMove.v)bestMove={v,p,work:+q}}
   }
   const plot=options.sort((a,b)=>b[0]-a[0])[0]
   if(plot&&(!bestMove||plot[0]>bestMove.v))return [...show,...warPlot(u,plot[2],plot[1])]
