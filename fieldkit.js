@@ -161,6 +161,8 @@ const fieldKit=(()=>{
       if(s<8.5){float v=kh(vec2(floor(g.x*210.),floor(g.y*26.)));return c*(.72+.42*v)*(.88+.12*step(.2,fract(g.y/.03)));}
       if(s<9.5){float r=g.y/.021;return c*(.86+.14*smoothstep(0.,.3,fract(r)))*(.88+.2*kh(floor(g*vec2(70.,90.))));}
       if(s<10.5){float p=.021;float k=1.-smoothstep(.3,1.,wmax/p);float f=fract(g.x/p);vec3 o=f<.34?vec3(.62,.2,.12):f<.5?vec3(.85,.68,.34):c*1.05;return mix(c,o,k*.85);}
-      float v=kh(vec2(floor(g.x*90.),floor(g.y*22.)));return c*(.78+.32*v);}`
+      if(s<11.5){float v=kh(vec2(floor(g.x*90.),floor(g.y*22.)));return c*(.78+.32*v);}
+      // Scale armour: rows of small overlapping plates laced together.
+      vec2 q=vec2(g.x*22.,g.y*26.);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);vec2 e=fwidth(q);float k=1.-smoothstep(.4,1.2,max(e.x,e.y));float r=length(vec2((f.x-.5)*1.5,f.y*.8-.1));float m=(1.-smoothstep(.55,.8,r))*.5+.5;return c*mix(.9,m*(.86+.5*f.y),k);}`
   return {make,farm,city,cityFar,works,wall,gate,castle,houseRow,village,bridge,vertHead,vertBody,fragHead}
 })()

@@ -84,13 +84,13 @@ const field3D=(()=>{
       done(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('paint',new T.Float32BufferAttribute(col,4));g.setIndex(idx);return g}}
     return o}
   // Painted vertices; the fourth channel says how much of the colour belongs to the owner.
-  const solidVert=`attribute vec4 paint;${fieldKit.vertHead}varying vec3 vC;varying vec3 vLight;varying float vD;uniform vec3 uSun;uniform float uTime,uSway;
+  const solidVert=`attribute vec4 paint;${fieldKit.vertHead}${fieldFolk.vertHead}varying vec3 vC;varying vec3 vLight;varying float vD;uniform vec3 uSun;uniform float uTime,uSway;
     #ifdef USE_INSTANCING
     attribute vec4 stir;
     #endif
     void main(){vec3 p=position,n=normal;vec3 own=vec3(.6);float fade=1.;
     #ifdef USE_INSTANCING
-      float t=uTime*9.+stir.x*6.2832,go=stir.y;if(uSway>.5&&p.y<.055){p.x+=sin(t)*go*.045*(p.z>0.?1.:-1.)*(1.-p.y/.055);}p.y+=abs(sin(t))*go*.012;p.x+=(p.y*.5)*stir.z*.3;
+      float t=uTime*9.+stir.x*6.2832,go=stir.y;if(uSway>.5&&uSway<1.5&&p.y<.055){p.x+=sin(t)*go*.045*(p.z>0.?1.:-1.)*(1.-p.y/.055);}${fieldFolk.vertBody}if(uSway>.5)p.y+=abs(cos(t))*go*(uSway>1.5?.0045:.012);p.x+=(p.y*.5)*stir.z*.3;
       vec4 w=instanceMatrix*vec4(p,1.);n=normalize(mat3(instanceMatrix)*n);
       #ifdef USE_INSTANCING_COLOR
       own=instanceColor;
@@ -192,6 +192,7 @@ const field3D=(()=>{
     stage.mist.material.depthTest=true;stage.mist.renderOrder=6
     sprites('fire',900,flameFrag,{},true);stage.fire.renderOrder=5
     const walk=solid(1),still=solid(0)
+    const alive=solid(2);for(const k in fieldFolk.folk)pool(k==='수레'?'큰수레':k,fieldFolk.folk[k](),k==='수레'?50:90,alive);for(const k in fieldFolk.army){pool(k+'+',fieldFolk.army[k](),k==='기'?200:380,alive);pool(k+'~',fieldFolk.atDetail(.5,fieldFolk.army[k]),k==='기'?420:900,alive)}
     for(const k of ['창','극','노'])pool(k,makers[k](),1500,walk);pool('기',makers.기(),700,walk);pool('병기',makers.병기(),40,still);pool('배',makers.배(),160,still);pool('사람',makers.사람(),160,walk);pool('수레',makers.수레(),90,still);pool('깃발',makers.깃발(),130,still)
     for(const k of Object.keys(fieldKit.works))pool(k,fieldKit.works[k](),60,still)
     if(stage.country)for(let s=1;s<4;s++){pool('성'+s,fieldKit.city(s),30,still);pool('먼성'+s,fieldKit.cityFar(s),30,still)}
@@ -230,7 +231,7 @@ pool('마을',fieldKit.village(),50,still)
     const c=Math.cos(v.look),s=Math.sin(v.look),push=(v.lunge||0)/HXW*1.6,sh=v.shake?Math.sin(now/22)*.03*v.shake:0,bx=X+c*push+sh,bz=Z-s*push,fade=v.fade?clamp(v.fade,.02,1):1,go=v.go?1:v.lunge?.8:u.conf?.35:0
     if(wet){for(const [a,b] of [[.14,.0],[-.2,.24],[-.18,-.24]].slice(0,v.men>2500?3:v.men>1000?2:1))put('배',bx+c*a+s*b,-.07+Math.sin(now/600+a*9)*.012,bz-s*a+c*b,v.look,.82*fade,color)}
     else{
-      const type=u.arm==='병기'?'창':u.arm,few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
+      const arm=u.arm==='병기'?'창':u.arm,room=(k,m)=>pools.get(arm+k).count<m,type=arm+(lens.far<5.5&&room('+',horse?170:330)?'+':lens.far<13&&room('~',horse?390:850)?'~':''),few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
       for(let i=0;i<line.length;i++){const [a,b]=line[i],j=(hash(i,u.max)-.5)*.018,x=bx+c*a+s*b+j,z=bz-s*a+c*b+j;if(lens.far<13)spot(stage.blot,x,land.height(x,z),z,horse?.17:.1,0,1,1);put(type,x,land.height(x,z),z,v.look+(u.conf?Math.sin(now/300+i*2)*1.4:(hash(i,7)-.5)*.16),(1+(hash(i,3)-.5)*.1)*fade,color,hash(i,u.max+1),go,v.lunge?1:0)}
       if(u.arm==='병기')put('병기',bx+c*.1,land.height(bx,bz),bz-s*.1,v.look,.95*fade,color,0,0)
     }
@@ -269,5 +270,7 @@ pool('마을',fieldKit.village(),50,still)
   }
   // The highest ground beneath a building, so that a slope never swallows it.
   const seat=(X,Z,r=.34)=>{const h=land.height(X,Z);let m=h;for(const [a,b] of [[r,0],[-r,0],[0,r],[0,-r]])m=Math.max(m,land.height(X+a,Z+b));return h+Math.min(.09,(m-h)*.75)}
-  return {seat,lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
+  // A soft shade beneath somebody's feet.
+  const shade=(X,Z,s)=>{if(lens.far<13)spot(stage.blot,X,Math.max(-.02,land.height(X,Z)),Z,s,0,1,1)}
+  return {seat,shade,lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
 })()

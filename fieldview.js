@@ -60,11 +60,11 @@ const stageLater=[]
 let folkTags=[]
 function countryFolk(now,near){
   const F=field3D,along=(path,t)=>{const n=(path.length-1)*clamp(t,0,.9999),i=Math.floor(n),[ax,ay]=hexXY(path[i]),[bx,by]=hexXY(path[i+1]),k=n-i;return [ax+(bx-ax)*k,ay+(by-ay)*k,Math.atan2(-(F.vz(by)-F.vz(ay)),F.vx(bx)-F.vx(ax))]}
-  const walk=(kind,x,y,a,color,off=0)=>{const X=F.vx(x),Z=F.vz(y)+off;if(!near(X,Z,.3))return false;F.put(kind,X,Math.max(-.02,F.land.height(X,Z)),Z,a,1,F.paint(color),(x+y)%1,kind==='수레'?0:1);return true}
-  const coats=['#7a6a48','#6a3f4a','#46586a','#5d6a42']
-  landRoads.forEach((r,i)=>{for(let j=0;j<(r.length>6?3:2);j++){const u=(now/(r.length*(5600+(i*37+j*91)%2600))+(i*.37+j*.41)%1)%2,t=u<1?u:2-u;if(t<.06||t>.94)continue;const [x,y,a]=along(r,t),k=(i+j)%4,d=u<1?a:a+Math.PI;if(!walk(k===0?'수레':k===3?'기':'사람',x,y,d,coats[(i*3+j)%4],.05+j*.05))continue;if(k===1)walk('사람',x+9,y+6,d,coats[(i+j*2)%4],.06+j*.05)}})
+  const walk=(kind,x,y,a,color,off=0,seed=.3)=>{const X=F.vx(x),Z=F.vz(y)+off;if(!near(X,Z,.3))return false;F.shade(X,Z,kind.includes('수레')?.24:kind==='기수'||kind==='기'?.17:.1);F.put(kind,X,Math.max(-.02,F.land.height(X,Z)),Z,a,1,F.paint(color),seed,1);return true},near_=F.lens.far<13,who=(k,s)=>near_?['농부','상인','여인','선비'][s%4]:'사람',cart=near_?'큰수레':'수레',rider=near_?'기수':'기'
+  const coats=['#8a7752','#7c4350','#4c627a','#66754a','#a08b62','#5a4a66']
+  landRoads.forEach((r,i)=>{for(let j=0;j<(r.length>6?3:2);j++){const u=(now/(r.length*(5600+(i*37+j*91)%2600))+(i*.37+j*.41)%1)%2,t=u<1?u:2-u;if(t<.06||t>.94)continue;const [x,y,a]=along(r,t),k=(i+j)%4,d=u<1?a:a+Math.PI;const s=i*7+j*3,side=u<1?.055:-.055;if(!walk(k===0?cart:k===3?rider:who(k,s),x,y,d,coats[s%6],side,(s*.37)%1))continue;if(k===1){walk(who(k,s+2),x-15,y+3,d,coats[(s+2)%6],side,(s*.61)%1);if(i%3===0)walk(who(k,s+1),x+14,y-4,d,coats[(s+4)%6],side,(s*.83)%1)}}})
   folkTags=[];const part=(W.decade+.15+.7*(1-Math.exp(-(now-(warUI.since||warUI.born))/30000)))/3
-  for(const w of W.walk||[]){const [x,y,a]=along(w.path,part),color=forceOf(w.men?w.f:manOf(w.id)?.f)?.color||'#8b8b85';if(!walk(w.men?'수레':'기',x,y,a,color))continue;if(w.men)for(const o of [-14,14])walk('사람',x+o,y+7,a,color,.03);folkTags.push([x,y,w.men?'수송 '+w.men.toLocaleString('ko'):heroes[w.id]?.name||'',color])}
+  for(const w of W.walk||[]){const [x,y,a]=along(w.path,part),color=forceOf(w.men?w.f:manOf(w.id)?.f)?.color||'#8b8b85';if(!walk(w.men?cart:rider,x,y,a,color))continue;if(w.men)for(const o of [-22,24])walk(near_?'창+':'창',x+o,y+9,a,color,.03,o>0?.2:.7);folkTags.push([x,y,w.men?'수송 '+w.men.toLocaleString('ko'):heroes[w.id]?.name||'',color])}
 }
 function arenaThings(){return near=>{
   const F=field3D
