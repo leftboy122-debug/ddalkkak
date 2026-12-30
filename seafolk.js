@@ -8,7 +8,7 @@ const seaFolk=(()=>{
   }
   const hullOf={rome:'galley',egypt:'galley',persia:'dhow',india:'dhow',desert:'dhow',market:'dhow',britain:'longship',forest:'longship',taiga:'longship',maya:'canoe',andes:'canoe',prairie:'canoe',outback:'canoe',coast:'canoe'},hues=[0xb8412c,0x2f5f9a,0xc78f2a,0x3f7a4a,0x7a3f86,0x2f8088,0xa3552a]
   const hueOf=k=>hues[(k||'').split('').reduce((s,c)=>s+c.charCodeAt(0),0)%hues.length],hex=n=>'#'+n.toString(16).padStart(6,'0')
-  let list=[],crowd=null,at=null,spawnAt=0,tags=new Map(),chase=null,chaseAt=0,meeting=null,serial=0
+  let fine=null,kitted=false,list=[],crowd=null,at=null,spawnAt=0,tags=new Map(),chase=null,chaseAt=0,meeting=null,serial=0
   const lanes=new Map(),V=()=>state.voyage,where=e=>({lat:e.lat,lon:e.lon}),calm=()=>state.view!=='voyage'||!$('#stage').hidden||$('dialog[open]')||portOpen||busy
   // ---------- roads and sea lanes ----------
   function lane(){
@@ -59,22 +59,23 @@ const seaFolk=(()=>{
   function drop(e){list=list.filter(q=>q!==e);if(chase===e)chase=null;const t=tags.get(e.id);if(t){t.remove();tags.delete(e.id)}if(e.mesh){e.mesh.parent?.remove(e.mesh);e.mesh=null}}
   let calmAt=0
   // ---------- drawing ----------
+  // Suits for each calling, and whether they ride.
+  const suits={기수:[28,1],농부:[19],상인:[30],여인:[23],선비:[14],창:[20],극:[16],기:[20,1],두목:[18,1],칼:[38,0,1],객상:[37],부인:[39]};let beat=0
   function draw(t,dt,n,grow){
-    const I=sea3D.inner;if(!V())return;if(!crowd||at!==I.scene){at=I.scene;crowd=folkCrowd(I.scene,{수레:14,기수:26,농부:20,상인:20,여인:14,선비:10,창:30,극:20,기:24},new T.Vector3(-.5,.75,.42).normalize());list.forEach(e=>e.mesh=null)}
-    if(!calm())step(dt);crowd.begin(t);const far=I.view.dist>46,wide=grow
+    const I=sea3D.inner;if(!V())return;if(!crowd||at!==I.scene){at=I.scene;crowd=folkCrowd(I.scene,{수레:14},new T.Vector3(-.5,.75,.42).normalize());fine=fineCrowd(I.scene,{cap:34});list.forEach(e=>e.mesh=null);shipwright.ready().then(()=>kitted=true)}
+    if(!calm())step(dt);crowd.begin(t);fine.begin(++beat%4?0:1);const far=I.view.dist>46,wide=grow
     for(const e of list){
       const K=kinds[e.kind],x=I.local(I.X(e.lon)),z=I.Z(e.lat),fx=Math.cos(e.h),fz=Math.sin(e.h),face=Math.atan2(fx,fz)
       if(K.sea){
-        if(!e.mesh){e.mesh=new T.Mesh(seaFight.shipShape(e.hull,e.hue),woodOf(e.kind==='pirate'));I.scene.add(e.mesh)}const k=(e.hull==='canoe'?.05:.052)*wide*(e.kind==='navy'?1.12:1),q=t*1.4+e.seed*9;e.mesh.visible=!far;e.mesh.scale.setScalar(k);e.mesh.position.set(x,.045*wide+.012*Math.sin(q)*wide,z);e.mesh.rotation.set(.03*Math.sin(q*.9),face,.05*Math.sin(q),'YXZ')
+        if(!kitted)continue;if(!e.mesh){e.mesh=shipwright.ship(e.hull,e.hue,{pirate:e.kind==='pirate',fine:.5});e.mesh.traverse(q=>q.castShadow=false);I.scene.add(e.mesh)}const k=(e.hull==='canoe'?.05:.052)*wide*(e.kind==='navy'?1.12:1),q=t*1.4+e.seed*9;e.mesh.visible=!far;e.mesh.scale.setScalar(k);e.mesh.position.set(x,.045*wide+.012*Math.sin(q)*wide,z);e.mesh.rotation.set(.03*Math.sin(q*.9),face,.05*Math.sin(q),'YXZ')
       }else if(!far){
-        const s=2.55*wide,put=(kind,back,side,color,ph=0,k=1)=>{const X=x-fx*back*wide-fz*side*wide,Z=z-fz*back*wide+fx*side*wide;crowd.put(kind,X,I.height(X,Z),Z,face,s*k,color,e.seed+ph,clamp(e.v*4))},c=hex(e.hue)
-        if(e.kind==='caravan'){put('기수',-.55,0,c);put('수레',0,0,'#8a7752',.2);put('수레',.62,.02,'#6a5a72',.5);put('상인',.25,.26,c,.4);put('창',.9,-.2,c,.7)}else if(e.kind==='walker'){const w=['농부','상인','여인','선비'];put(w[e.id%4],0,0,'#7c6a52');if(e.id%3)put(w[(e.id+2)%4],.2,.16,'#4c627a',.5)}
-        else if(e.kind==='patrol')for(let i=0;i<4;i++)put('기',i*.36-(i%2)*.1,i%2?.17:-.17,c,i*.23);else if(e.kind==='bandit'){put('기',-.35,0,'#4a2a22');for(let i=0;i<5;i++)put(i%2?'극':'창',(i>>1)*.22,(i%2?.15:-.15),'#5a3328',i*.21)}else{put('기수',0,0,'#33303a',0,.95);put('기수',.34,.2,'#3a3432',.4,.95)}
+        const s=2.9*wide,put=(kind,back,side,color,ph=0,k=1)=>{const X=x-fx*back*wide-fz*side*wide,Z=z-fz*back*wide+fx*side*wide,u=suits[kind];if(u){const go=e.v>.03,run=e.hunt>0||e.stolen;fine.put(u[0],X,I.height(X,Z),Z,face,go?run?'run':'walk':'idle',go?t*(run?1.5:u[1]?.8:.95)+e.seed+ph:t*.2+ph,{mounted:!!u[1],armed:!!u[2],cell:.1,scale:.25*wide*k,color:kind==='창'||kind==='극'||kind==='기'?color:null});return}crowd.put(kind,X,I.height(X,Z),Z,face,s*k,color,e.seed+ph,clamp(e.v*4))},c=hex(e.hue)
+        if(e.kind==='caravan'){put('기수',-.55,0,c);put('수레',0,0,'#8a7752',.2);put('수레',.62,.02,'#6a5a72',.5);put('상인',.25,.26,c,.4);put('창',.9,-.2,c,.7)}else if(e.kind==='walker'){const w=['농부','상인','여인','선비','객상','부인'];put(w[e.id%6],0,0,'#7c6a52');if(e.id%3)put(w[(e.id+2)%6],.2,.16,'#4c627a',.5)}
+        else if(e.kind==='patrol')for(let i=0;i<4;i++)put('기',i*.36-(i%2)*.1,i%2?.17:-.17,c,i*.23);else if(e.kind==='bandit'){put('두목',-.35,0,'#4a2a22');for(let i=0;i<5;i++)put(i%3===2?'칼':i%2?'극':'창',(i>>1)*.22,(i%2?.15:-.15),'#5a3328',i*.21)}else{put('기수',0,0,'#33303a',0,.95);put('기수',.34,.2,'#3a3432',.4,.95)}
       }
     }
-    crowd.end();label()
+    crowd.end();fine.end();label()
   }
-  let woods;function woodOf(dark){if(!woods){woods=[0,1].map(i=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,side:T.DoubleSide});if(i)m.color.set(0x6d6660);return m})}return woods[dark?1:0]}
   function label(){
     const box=$('#seaFolk'),I=sea3D.inner,show=I.view.dist<34&&!portOpen&&!meeting&&!chartView;box.style.display=show?'':'none';if(!show)return;const placed=[]
     for(const e of [...list].sort((a,b)=>(b.hunt>0||b===chase)-(a.hunt>0||a===chase)||(a.d||0)-(b.d||0))){let b=tags.get(e.id);if(!b){b=document.createElement('button');b.innerHTML=`<i>${kinds[e.kind].mark}</i><span></span>`;b.onclick=ev=>{ev.stopPropagation();follow(e)};box.append(b);tags.set(e.id,b)}

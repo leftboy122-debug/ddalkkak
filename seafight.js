@@ -34,24 +34,23 @@ const seaFight=(()=>{
   let G=null
   const swell=(x,z,t)=>.34*Math.sin(x*.061+z*.043+t*.9)+.22*Math.sin(-x*.092+z*.071+t*1.25)+.12*Math.sin(x*.17+z*.21+t*1.9)
   // ---------- ships ----------
-  const hulls=new Map()
-  function shipShape(kind,hue){
-    const key=kind+hue;if(!hulls.has(key)){const g=roamAbroad.ship(kind,hue),m=g.children[0].geometry,q=new T.BufferGeometry();for(const n of ['position','normal','color'])if(m.attributes[n])q.setAttribute(n,m.attributes[n]);if(m.index)q.setIndex(m.index);hulls.set(key,q)}
-    return hulls.get(key)
-  }
-  // With `reef` set the sails are struck, so that the deck can be seen in a boarding fight.
-  function shipMat(reef,stage){
-    const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});m.customProgramCacheKey=()=>'seaship'
-    m.onBeforeCompile=s=>{s.uniforms.uReef=reef;s.vertexShader='varying vec3 vLp,vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLp=position;vWp=(modelMatrix*vec4(position,1.)).xyz;');
-      s.fragmentShader=`varying vec3 vLp,vWp;uniform float uReef;float sh(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+vec2(1,1)),f.x),f.y);}\n`+s.fragmentShader.replace('void main() {',`void main() {
-        if(uReef>.5){if(vLp.y>2.4&&vLp.z>-5.35){float q=min(min(min(abs(vLp.z-1.5),abs(vLp.z-8.)),abs(vLp.z-1.)),min(abs(vLp.z+6.),abs(vLp.z-3.)));if(length(vec2(vLp.x,q))>.235)discard;}
-          float d=distance(vWp,cameraPosition);if(vLp.y>1.65&&d<9.&&sh(floor(gl_FragCoord.xy))>smoothstep(5.,9.,d))discard;}`).replace('#include <color_fragment>',`#include <color_fragment>
-        {float g=.82+.22*sn(vec2(vLp.z*1.3,vLp.x*9.+vLp.y*14.))+.12*sn(vec2(vLp.z*5.,vLp.x*34.+vLp.y*40.));if(vLp.y>.93&&vLp.y<1.08){float b=vLp.x*3.1,k=floor(b),z=vLp.z*.28+sh(vec2(k,3.))*3.;float e=min(fract(b),1.-fract(b))/3.1,w=max(.012,fwidth(vLp.x));g*=(.72+.36*sh(vec2(k,floor(z))))*mix(.42,1.,smoothstep(0.,w*1.4,e))*mix(.55,1.,smoothstep(0.,.012,min(fract(z),1.-fract(z))));diffuseColor.rgb*=vec3(.78,.72,.66);}
-          if(vLp.y>3.&&abs(vLp.x)>.3)g=.86+.2*sn(vec2(vLp.x*2.,vLp.y*3.));diffuseColor.rgb*=g;}`)};void stage
+  // The yard's own surface, except that whatever stands between the eye and a deck fight thins away.
+  function shipMat(reef){
+    const m=roamKit.dress(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide,envMapIntensity:.6})),dress=m.onBeforeCompile;m.customProgramCacheKey=()=>'seaship'
+    m.onBeforeCompile=s=>{dress(s);s.uniforms.uReef=reef;s.fragmentShader='uniform float uReef;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uReef>.5&&vAt.y>1.75){float d=length(vViewPosition);if(d<9.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.98,78.23)))*43758.5)>smoothstep(5.,9.,d))discard;}')}
     return m
   }
   const beam={junk:3.3,galley:3.3,dhow:3.3,longship:2.5},stern=k=>k==='junk'?-5.2:k==='galley'?-6.3:-9.2
   const wide=(k,z)=>{const v=clamp(z/24+.5);return beam[k]*Math.pow(Math.max(0,1-Math.pow(Math.abs(v*2-1),k==='junk'&&v<.5?5:2.5)),.62)*.93-.42}
+  const washShape=new T.PlaneGeometry(17,42).rotateX(-Math.PI/2)
+  const washMat=w=>w.washes??=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:w.uTime},vertexShader:'varying vec2 vP;varying float vV;void main(){vP=position.xz;vV=modelMatrix[1][1];vec4 p=modelMatrix*vec4(position.x,0.,position.z,1.);gl_Position=projectionMatrix*viewMatrix*p;gl_Position.z-=.0006*gl_Position.w;}',
+    fragmentShader:`precision highp float;varying vec2 vP;varying float vV;uniform float uTime;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    void main(){float v=clamp(vP.y/24.+.5,0.,1.),w=2.9*pow(max(0.,1.-pow(abs(v*2.-1.),3.)),.6),d=abs(vP.x)-w,sp=clamp(vV-1.,0.,1.);if(abs(vP.y)>12.)d=length(vec2(max(0.,abs(vP.x)-.2),abs(vP.y)-12.));vec2 q=vP+vec2(0.,uTime*(1.+sp*7.));float f=n(q*1.5)*.55+n(q*4.1+3.)*.3+n(q*9.)*.15;
+      float edge=smoothstep(1.1+1.2*sp,0.,d)*smoothstep(-1.2,-.1,d),fan=sp*smoothstep(.55,0.,abs(abs(vP.x)-(1.2+(11.-vP.y)*.24))/(.5+(11.-vP.y)*.05))*smoothstep(12.,9.,vP.y)*smoothstep(-20.,2.,vP.y),stern=sp*smoothstep(2.6,.4,abs(vP.x))*smoothstep(-10.5,-13.,vP.y)*smoothstep(-21.,-13.,vP.y);
+      float a=clamp((edge+fan*.8+stern)*smoothstep(.34,.66,f+.2*edge),0.,1.);gl_FragColor=vec4(vec3(.82,.9,.93),a*.85);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`})
   // ---------- the scene ----------
   const skies={sea:[[.25,.45,.72],[.70,.80,.86]],green:[[.27,.47,.72],[.74,.80,.78]],desert:[[.36,.52,.72],[.90,.80,.64]],snow:[[.45,.56,.68],[.84,.88,.92]],dusk:[[.30,.36,.58],[.95,.66,.44]],day:[[.27,.47,.74],[.76,.82,.86]]}
   function world(o){
@@ -64,7 +63,7 @@ const seaFight=(()=>{
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`}));dome.frustumCulled=false;dome.renderOrder=-5;scene.add(dome)
-    const w={scene,camera,sun,dir,uTime,haze,far,reef:{value:0}};w.wood=shipMat(w.reef);w.dark=shipMat(w.reef);w.dark.color.set(0x8d8178)
+    const w={scene,camera,sun,dir,uTime,haze,far,reef:{value:0}};w.wood=shipMat(w.reef)
     if(o.land)ground(w,o);else{
       w.sea=new T.Mesh(new T.PlaneGeometry(1300,1300,phone?190:260,phone?190:260).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{uTime,uSun:{value:dir},uTop:{value:new T.Color(...top)},uLow:{value:haze},uFar:{value:far},uAt:{value:new T.Vector2()}},
         vertexShader:`uniform float uTime;uniform vec2 uAt;varying vec3 vW;float sw(vec2 p){return .34*sin(p.x*.061+p.y*.043+uTime*.9)+.22*sin(-p.x*.092+p.y*.071+uTime*1.25)+.12*sin(p.x*.17+p.y*.21+uTime*1.9);}void main(){vec3 p=position;p.xz=uAt+p.xz*mix(.25,1.,smoothstep(0.,650.,length(p.xz)));p.y=sw(p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -81,7 +80,7 @@ const seaFight=(()=>{
           #include <colorspace_fragment>
         }`}));w.sea.frustumCulled=false;scene.add(w.sea)
     }
-    w.crowd=folkCrowd(scene,{창:40,극:40,노:40,기:o.land?40:1},dir,[haze,far]);w.puffs=puffs(scene);w.arrows=arrows(scene);w.blots=blots(scene)
+    w.crowd=fineCrowd(scene,{cap:phone?26:40,shadows:true});w.puffs=puffs(scene);w.arrows=arrows(scene);w.blots=blots(scene)
     return w
   }
   const landTint={green:0x7f8a62,desert:0xb8a27a,snow:0xcfd6da,dusk:0x94875c,day:0x8b8f66}
@@ -96,6 +95,8 @@ const seaFight=(()=>{
     const kinds=o.climate==='desert'?[[5,.25],[6,.75]]:o.climate==='snow'?[[1,.7],[6,.3]]:o.climate==='green'?[[0,.4],[4,.25],[5,.2],[3,.15]]:[[0,.45],[3,.2],[2,.2],[1,.1],[7,.05]],N=o.climate==='desert'?34:96,bush=new T.InstancedBufferGeometry(),flat=new T.PlaneGeometry(1,1),box=new Float32Array(N*4),kind_=new Float32Array(N*2);bush.index=flat.index;bush.setAttribute('position',flat.attributes.position);bush.setAttribute('uv',flat.attributes.uv)
     for(let j=0;j<N;j++){let u=Math.random(),k=0;for(const [q,p] of kinds){k=q;if((u-=p)<0)break}const a=rand(0,6.28),r=k===6?rand(14,70):rand(33,96),x=Math.cos(a)*r,z=Math.sin(a)*r,s=k===6?rand(1.4,2.6):rand(7,12);box.set([x,hill(x,z)-.1,z,s],j*4);kind_.set([k,rand(.72,1.08)],j*2)}
     bush.setAttribute('aAt',new T.InstancedBufferAttribute(box,4));bush.setAttribute('aKind',new T.InstancedBufferAttribute(kind_,2));bush.instanceCount=N
+    if(o.climate!=='desert'&&o.climate!=='snow'){const n=phone?2600:6500,blades=[],bc=[],root=new T.Color(landTint[o.climate]||landTint.day).multiplyScalar(.62),tip=new T.Color(o.climate==='dusk'?0x9a8748:0x7d9446);for(let i=0;i<7;i++){const a=i*2.4,x=Math.cos(a)*.1*(i%3),z=Math.sin(a)*.1*(i%3),l=.2+.045*(i%4),dx=Math.cos(a+1)*.09,dz=Math.sin(a+1)*.09,q=.014;blades.push(x-q,0,z,x+q,0,z,x+dx,l,z+dz);bc.push(root.r,root.g,root.b,root.r,root.g,root.b,tip.r,tip.g,tip.b)}
+      const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(blades,3));bg.setAttribute('color',new T.Float32BufferAttribute(bc,3));bg.setAttribute('normal',new T.Float32BufferAttribute(blades.map((_,i)=>i%3===1?1:0),3));const turf=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});turf.customProgramCacheKey=()=>'turf';turf.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};const lawn=new T.InstancedMesh(bg,turf,n);let k=0;while(k<n){const a=rand(0,6.28),r=Math.sqrt(Math.random())*46,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(z+3*Math.sin(x*.05))<2.4&&Math.random()<.93){n;continue}const s=rand(.5,1.35);lawn.setMatrixAt(k++,M.compose(new T.Vector3(x,hill(x,z)-.01,z),Q.setFromAxisAngle(Y,a*7),new T.Vector3(s,s*rand(.7,1.2),s)))}lawn.receiveShadow=true;lawn.frustumCulled=false;w.scene.add(lawn)}
     fieldImage('roam-trees').then(img=>{if(!G||G.w!==w)return;const map=new T.CanvasTexture(img);map.anisotropy=4;const trees=new T.Mesh(bush,new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:map},uFogC:{value:w.haze},uFar:{value:w.far},uTime:w.uTime},vertexShader:`attribute vec4 aAt;attribute vec2 aKind;uniform float uTime;varying vec2 vU;varying float vS,vD,vY;void main(){vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));float y=position.y+.5;vec3 p=aAt.xyz+r*position.x*aAt.w*.8+vec3(0.,y*aAt.w,0.);p.x+=sin(uTime*1.2+aAt.x)*.05*y*y*aAt.w*.2;vU=vec2((aKind.x+.02+uv.x*.96)/8.,uv.y);vS=aKind.y;vY=y;vec4 q=viewMatrix*vec4(p,1.);vD=-q.z;gl_Position=projectionMatrix*q;}`,
       fragmentShader:`precision highp float;uniform sampler2D map;uniform vec3 uFogC;uniform float uFar;varying vec2 vU;varying float vS,vD,vY;void main(){vec4 c=texture2D(map,vU);if(c.a<.45)discard;vec3 k=pow(c.rgb,vec3(2.2))*vS*(1.5+1.1*vY)*vec3(1.08,1.,.86);k=mix(k,uFogC,smoothstep(uFar*.25,uFar,vD));gl_FragColor=vec4(k,1.);
       #include <tonemapping_fragment>
@@ -129,12 +130,14 @@ const seaFight=(()=>{
   }
   // ---------- entry ----------
   // o: {land, climate, title, foes:[{kind,hue,crew,hull,boss}], men, power, name, line, captain, boats}
-  function start(o){
+  async function start(o){
+    const wait=document.createElement('div');wait.id='seaFight';wait.className='sfWait';wait.textContent=o.land?'싸움터로 달려가는 중…':'돛을 올리는 중…';$('#voyage').append(wait);await new Promise(r=>setTimeout(r,60))
+    try{await shipwright.ready();await fieldImage('roam-trees').catch(()=>{})}finally{wait.remove()}
     return new Promise(done=>{
       const el=document.createElement('section');el.id='seaFight';el.innerHTML=`<div class="sfTop"><div class="sfMine"><img src="${face(lead)}" alt=""><div><b>${heroes[lead].name}</b><span class="sfBar hp"><i></i></span><small></small></div></div><div class="sfFoes"></div></div><div class="sfWord" role="status"></div><div class="sfNos"></div><div class="sfStick" hidden><i></i></div><div class="sfKeys"></div><button class="sfAuto">자동</button><button class="sfRun">물러나기</button><div class="sfFade"></div>`
       $('#voyage').append(el);const canvas=sea3D.inner.renderer.domElement,home=canvas.parentNode;el.prepend(canvas)
-      G={o,el,done,canvas,home,t:0,phase:o.land?'melee':'sail',auto:false,yaw:0,pitch:.42,look:0,stick:[0,0],keys:new Set,ships:[],men:[],speed:1,shake:0,hero:null,tally:{down:0,lost:0,took:0,sunk:0}};G.w=world(o);bind()
-      const most=110+Math.round(heroes[lead].guard*.9);G.hero={me:true,side:0,x:0,z:0,y:0,face:0,v:0,hp:most,most,rage:0,power:20+heroes[lead].force*.22,combo:0,rig:officer(castId(lead),!!o.land),ride:!!o.land}
+      G={o,el,done,canvas,home,t:0,phase:o.land?'melee':'sail',auto:false,yaw:0,pitch:.42,look:0,stick:[0,0],keys:new Set,ships:[],men:[],speed:1,shake:0,hero:null,tally:{down:0,lost:0,took:0,sunk:0}};G.w=world(o);G.w.crowd.warm(suitsFor(o));bind()
+      const most=110+Math.round(heroes[lead].guard*.9);G.hero={me:true,side:0,x:0,z:0,y:0,face:0,v:0,hp:most,most,rage:0,power:13+heroes[lead].force*.17,combo:0,rig:officer(castId(lead),!!o.land),ride:!!o.land}
       if(o.land)landing();else fleet();word(o.line||'',2600);G.last=performance.now();G.frame=requestAnimationFrame(loop)
     })
   }
@@ -142,7 +145,7 @@ const seaFight=(()=>{
     if(!G||G.over)return;G.over=true;const g=G;word({win:'승리!',lose:'패배…',flee:'물러났다'}[result],2000,true);tone(result==='win'?880:160)
     setTimeout(()=>{
       cancelAnimationFrame(g.frame);removeEventListener('keydown',g.down);removeEventListener('keyup',g.up);const fell=g.o.land?g.fell||0:Math.max(0,1-g.ships.filter(s=>s.side===0&&!s.sunk).reduce((n,s)=>n+s.crew,0)/g.start)
-      for(const m of [g.hero.rig,g.chief?.rig])if(m){g.w.scene.remove(m.root);m.root.userData.release()}g.w.crowd.free();g.w.trees?.dispose();g.w.scene.traverse(q=>{if(q.geometry&&![...hulls.values()].includes(q.geometry)&&!q.isSkinnedMesh)q.geometry.dispose();if(q.material&&!q.isSkinnedMesh){q.material.map?.dispose();q.material.dispose()}});g.w.scene.environment?.dispose?.()
+      for(const m of [g.hero.rig,...g.men.map(u=>u.rig)])if(m){g.w.scene.remove(m.root);m.root.userData.release()}g.w.crowd.free();g.w.trees?.dispose();for(const s of g.ships){g.w.scene.remove(s.mesh);g.w.scene.remove(s.wash)}g.w.washes?.dispose();g.w.wood.dispose();g.w.scene.traverse(q=>{if(q.geometry&&!q.isSkinnedMesh)q.geometry.dispose();if(q.material&&!q.isSkinnedMesh){q.material.map?.dispose();q.material.dispose()}});g.w.scene.environment?.dispose?.()
       g.home.prepend(g.canvas);g.el.remove();G=null;g.done({result,fell,took:g.tally.took,sunk:g.tally.sunk,down:g.tally.down,hp:g.hero.hp/g.hero.most})
     },1700)
   }
@@ -160,12 +163,20 @@ const seaFight=(()=>{
     if(G.phase==='sail')set(['arrow','화살',()=>volley(flag()),'일제 사격'],['fire','불화살',()=>volley(flag(),true),'배를 태운다'],['ram','충각',ram,'돌진'],['hook','갈고리',()=>hook(),'배에 오른다']);else if(G.phase==='melee')set(['hit','공격',hit],['heavy','강공',heavy],['roll','피하기',roll],['rage','필살',rage])
   }
   let wordTimer;function word(t,ms=1200,big){const e=G?.el.querySelector('.sfWord');if(!e||!t)return;clearTimeout(wordTimer);e.textContent=t;e.classList.toggle('huge',!!big);e.classList.add('on');wordTimer=setTimeout(()=>e.classList.remove('on'),ms)}
+  // Who wears what: our spears, shields and bows; robbers in borrowed mail or none.
+  const rough=o=>o.colour==='#4a2a22',suitOf=(u,o)=>u.side?u.kind==='노'?17:rough(o)&&u.seed>.6?38:u.kind==='극'?16:20:u.kind==='노'?17:u.kind==='극'?15:12
+  const suitsFor=o=>[[12],[15],[17],[16],[20],...(rough(o)?[[38,{armed:true}]]:[]),...(o.land?[[20,{mounted:true}]]:[]),...(phone?[]:[[12,{cell:.045}],[15,{cell:.045}],[20,{cell:.045}],[16,{cell:.045}]])]
+  function soldier(u,t,dt){
+    const {w,o}=G,armed=!!u.side&&rough(o)&&u.kind!=='노'&&u.seed>.6&&u.kind!=='기',mounted=u.kind==='기',eye=w.camera.position,near=!phone&&!mounted&&!armed&&u.kind!=='노'&&Math.hypot(u.x-eye.x,u.z-eye.z)<12;let clip='idle',f=t*.22+u.seed,tilt=0,y=u.y;u.step=(u.step||u.seed)+u.v*dt/(mounted?3.6:2.5)
+    if(u.hp<=0){const k=clamp(u.gone*2.6);clip='reel';f=.4+.5*k;tilt=mounted?0:-1.48*k*k;y+=.16*k-(u.gone>3.5?(u.gone-3.5)*.5:0)-(mounted?k*.75:0)}else if(u.yield_){clip='reel';f=.35}else if(u.lunge>0){clip=u.kind==='창'||u.kind==='노'?'thrust':'slash';f=1-u.lunge/.6}else if(u.reel>0){clip='reel';f=1-u.reel/.22}else if(u.v>.35){clip='run';f=u.step}
+    w.crowd.put(mounted?20:suitOf(u,o),u.x,y,u.z,u.face,clip,f,{mounted,armed,cell:near?.045:.075,color:u.side?(rough(o)?armed?null:['#5b2a1e','#4a3a26','#3c3430'][u.seed*3|0]:o.colour||'#7a2a20'):'#2456b4',scale:.97+u.seed*.07,tilt})
+  }
   const V3=()=>new T.Vector3();let vP
   function number(x,y,z,n,cls=''){vP??=V3();vP.set(x,y,z).project(G.w.camera);if(vP.z>1)return;const box=G.el.querySelector('.sfNos');if(box.childElementCount>22)return;const s=document.createElement('span');s.className=cls;s.textContent=n;s.style.left=(vP.x+1)*50+'%';s.style.top=(1-vP.y)*50+'%';box.append(s);s.onanimationend=()=>s.remove();setTimeout(()=>s.remove(),1100)}
   // ---------- ships at sea ----------
   const flag=()=>G.ships[0],fleetOf=s=>G.ships.filter(q=>q.side===s&&!q.sunk&&!q.taken),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
   const nearest=s=>fleetOf(1-s.side).sort((a,b)=>far(s,a)-far(s,b))[0]
-  function vessel(side,o,x,z,h){const mesh=new T.Mesh(shipShape(o.kind,o.hue),side&&o.hue===0x2a2422?G.w.dark:G.w.wood);mesh.castShadow=mesh.receiveShadow=true;G.w.scene.add(mesh);const s={side,kind:o.kind,name:o.name,x,z,h,v:3,hull:o.hull,most:o.hull,crew:o.crew,full:o.crew,top:o.speed,boss:!!o.boss,reload:rand(1,3),hot:0,boost:-99,burn:0,grab:0,mesh,mood:rand(0,6)};G.ships.push(s);return s}
+  function vessel(side,o,x,z,h){const mesh=shipwright.ship(o.kind,o.hue,{flagship:!side&&!G.ships.length,pirate:o.hue===0x2a2422,material:G.w.wood});G.w.scene.add(mesh);const wash=new T.Mesh(washShape,washMat(G.w));wash.renderOrder=2;G.w.scene.add(wash);const s={side,kind:o.kind,name:o.name,x,z,h,v:3,hull:o.hull,most:o.hull,crew:o.crew,full:o.crew,top:o.speed,boss:!!o.boss,reload:rand(1,3),hot:0,boost:-99,burn:0,grab:0,mesh,wash,mood:rand(0,6)};G.ships.push(s);return s}
   function fleet(){
     const {o}=G;G.yaw=0;o.boats.forEach((b,i)=>vessel(0,b,i?i%2?-26:26:0,i?-16:0,0));o.foes.forEach((b,i)=>vessel(1,b,(i-(o.foes.length-1)/2)*34,120+Math.abs(i-(o.foes.length-1)/2)*14,Math.PI));G.start=G.ships.filter(s=>!s.side).reduce((n,s)=>n+s.crew,0)
     G.goal=null;keys()
@@ -175,7 +186,7 @@ const seaFight=(()=>{
   function sink(s){s.sunk=G.t;if(s.side)G.tally.sunk++;word(s===flag()?'기함이 가라앉는다!':s.side?`${s.name} 침몰!`:'호위선이 가라앉습니다!',1600);G.w.puffs.burst('spray',s.x,1,s.z,40,7,1.1,1.6);tone(90);G.shake=.6
     if(s===flag())return finish('lose');if(!fleetOf(1).length)finish('win')}
   function volley(s,fire){
-    if(!G||G.phase!=='sail'||!s||s.sunk)return;const foe=nearest(s),wait=fire?'hot':'reload';if(!foe||s[wait]>0)return;const d=far(s,foe);if(d>92)return s===flag()&&word('너무 멉니다 · 더 다가가세요');s[wait]=fire?11:s===flag()?3.2:4.6
+    if(!G||G.phase!=='sail'||!s||s.sunk)return;const foe=nearest(s),wait=fire?'hot':'reload';if(!foe||s[wait]>0)return;const d=far(s,foe);if(d>92)return s===flag()&&!G.auto&&word('너무 멉니다 · 더 다가가세요');s[wait]=fire?11:s===flag()?3.2:4.6
     const n=phone?14:20,side=Math.abs(Math.sin(Math.atan2(foe.x-s.x,foe.z-s.z)-s.h)),luck=clamp(1.25-d/130)*(.55+.45*side),time=d/46+.35,lead_=[foe.x+Math.sin(foe.h)*foe.v*time*.8,foe.z+Math.cos(foe.h)*foe.v*time*.8];if(s===flag())tone(fire?300:560)
     for(let i=0;i<n;i++){const k=(i/n-.5)*18,a=[s.x+Math.sin(s.h)*k,2.4,s.z+Math.cos(s.h)*k],on=Math.random()<luck,q=(Math.random()-.5)*19,b=on?[lead_[0]+Math.sin(foe.h)*q+rand(-2,2),rand(1.2,4),lead_[1]+Math.cos(foe.h)*q+rand(-2,2)]:[lead_[0]+rand(-14,14),0,lead_[1]+rand(-14,14)]
       G.w.arrows.add(a,b,time,p=>{if(!G)return;if(!on)return G.w.puffs.burst('spray',p[0],.2,p[2],2,1.6,.3,.5);if(foe.sunk)return;if(fire&&Math.random()<.34){foe.burn=Math.min(9,foe.burn+2.6);G.w.puffs.burst('fire',...p,3,1,.7,.6)}foe.crew=Math.max(2,foe.crew-(Math.random()<.42?1:0));wound(foe,fire?.9:.6*(s.side?1:1+heroes[lead].guard/220))},fire,1.7)}
@@ -191,21 +202,22 @@ const seaFight=(()=>{
     const h=G.hero;Object.assign(h,{x:-.6,z:0,face:Math.PI/2,act:null,v:0});troop(s.crew,foe.crew,[[-1.6,1.4],[gap-1.4,gap+1.6]],G.o.power+(foe.boss?3:0),foe);G.yaw=Math.PI/2;G.pitch=.5;keys();word(foe.boss?`${G.o.name}의 기함에 올랐다!`:'적선에 올랐다!',1500)
   }
   function unboard(win){
-    const s=flag(),foe=G.foe,left=k=>G.men.filter(m=>m.side===k&&m.hp>0).length/(G.troops[k]||1);s.crew=Math.max(4,Math.round(s.crew*(.35+.65*left(0))));if(win){foe.taken=true;G.tally.took++;foe.crew=0}
+    const s=flag(),foe=G.foe,left=k=>clamp(G.men.filter(m=>m.side===k&&!m.rig&&m.hp>0).length/(G.troops[k]||1));s.crew=Math.max(4,Math.round(s.crew*(.35+.65*left(0))));if(win){foe.taken=true;G.tally.took++;foe.crew=0}
     if(!win)return finish('lose');if(!fleetOf(1).length)return finish('win')
-    G.phase='cut';word(`${foe.name}을 빼앗았다!`,1700,true);G.el.querySelector('.sfFade').classList.add('on');const g=G;setTimeout(()=>{if(G!==g)return;for(const [q,x,z,h] of g.sea.ships)Object.assign(q,{x,z,h});g.men=[];if(g.chief){g.w.scene.remove(g.chief.rig.root);g.chief.rig.root.userData.release();g.chief=null}g.w.reef.value=0;g.phase='sail';g.goal=null;g.hero.hp=Math.min(g.hero.most,g.hero.hp+g.hero.most*.3);for(const q of fleetOf(1))q.grab=-6;keys();g.el.querySelector('.sfFade').classList.remove('on')},1100)
+    G.phase='cut';word(`${foe.name}을 빼앗았다!`,1700,true);G.el.querySelector('.sfFade').classList.add('on');const g=G;setTimeout(()=>{if(G!==g)return;for(const [q,x,z,h] of g.sea.ships)Object.assign(q,{x,z,h});for(const m of g.men)if(m.rig){g.w.scene.remove(m.rig.root);m.rig.root.userData.release()}g.men=[];g.chief=null;g.w.reef.value=0;g.phase='sail';g.goal=null;g.hero.hp=Math.min(g.hero.most,g.hero.hp+g.hero.most*.3);for(const q of fleetOf(1))q.grab=-6;keys();g.el.querySelector('.sfFade').classList.remove('on')},1100)
   }
   // ---------- close fighting ----------
   function troop(mine,theirs,xs,power,foe){
     const size=n=>clamp(Math.round(n/3.2),5,phone?12:15);G.men=[];G.troops=[size(mine),size(theirs)];const tough=1+power*.045,kinds=['창','극','노','창','극']
-    for(const side of [0,1])for(let i=0;i<G.troops[side];i++){const row=i%3,z=-4.5+(i/G.troops[side])*11;G.men.push({side,kind:kinds[i%5],x:rand(...xs[side]),z:z+row*.2,y:1,face:side?-Math.PI/2:Math.PI/2,hp:side?34*tough:46,v:0,cool:rand(.4,1.8),lean:0,seed:Math.random(),gone:0})}
-    captain(xs[1][1]-.6,-3,power,foe?.boss!==false)
+    for(const side of [0,1])for(let i=0;i<G.troops[side];i++){const row=i%3,z=-4.5+(i/G.troops[side])*11;G.men.push({side,kind:kinds[i%5],x:rand(...xs[side]),z:z+row*.2,y:1,face:side?-Math.PI/2:Math.PI/2,hp:side?46*tough:46,v:0,cool:rand(.4,1.8),lean:0,seed:Math.random(),gone:0})}
+    mates([[-1.2,-2.4],[-1.2,2.6]]);captain(xs[1][1]-.6,-3,power,foe?.boss!==false)
   }
-  function captain(x,z,power,real){if(!real){G.chief=null;return}const {o}=G;G.chief={chief:true,side:1,name:o.captain?.name||'두목',x,z,y:1,face:-Math.PI/2,hp:130+power*17,most:130+power*17,v:0,cool:2,gone:0,power:9+power*.9,rig:officer(castId(o.captain?.id??237),!!o.captain?.ride)};G.men.push(G.chief)}
+  function mates(spots){(state.deployed||[]).filter(i=>i!==lead&&heroes[i]).slice(0,phone?1:2).forEach((id,i)=>{const [x,z]=spots[i];G.men.push({mate:true,side:0,name:heroes[id].name,kind:'극',x,z,y:1,face:G.o.land?0:Math.PI/2,hp:95+heroes[id].guard*.6,most:1,v:0,cool:1+i*.5,gone:0,seed:.5,power:10+heroes[id].force*.09,rig:officer(castId(id),!!G.o.land)})})}
+  function captain(x,z,power,real){if(!real){G.chief=null;return}const {o}=G;G.chief={chief:true,side:1,name:o.captain?.name||'두목',x,z,y:1,face:-Math.PI/2,hp:200+power*26,most:200+power*26,v:0,cool:2,gone:0,power:12+power*1.3,rig:officer(castId(o.captain?.id??237),!!o.captain?.ride)};G.men.push(G.chief)}
   function landing(){
     const {o}=G,n=clamp(Math.round(o.men/3.5),6,phone?10:13),m=clamp(Math.round(o.crew/3),5,phone?14:18);G.troops=[n,m];const tough=1+o.power*.04
-    for(let i=0;i<n;i++)G.men.push({side:0,kind:i%2?'기':'창',x:(i-n/2)*2.1,z:-9-(i%2)*2.2,y:0,face:0,hp:48,v:0,cool:rand(.5,2),lean:0,seed:Math.random(),gone:0});for(let i=0;i<m;i++)G.men.push({side:1,kind:['극','창','노','창','극','기'][i%6],x:(i-m/2)*2.2,z:17+(i%3)*2.4,y:0,face:Math.PI,hp:32*tough,v:0,cool:rand(.5,2),lean:0,seed:Math.random(),gone:0})
-    captain(0,24,o.power,true);G.chief.y=0;G.chief.face=Math.PI;Object.assign(G.hero,{x:0,z:-5,face:0});G.yaw=0;G.pitch=.36;keys()
+    for(let i=0;i<n;i++)G.men.push({side:0,kind:i%2?'기':'창',x:(i-n/2)*2.1,z:-9-(i%2)*2.2,y:0,face:0,hp:48,v:0,cool:rand(.5,2),lean:0,seed:Math.random(),gone:0});for(let i=0;i<m;i++)G.men.push({side:1,kind:['극','창','노','창','극','기'][i%6],x:(i-m/2)*2.2,z:17+(i%3)*2.4,y:0,face:Math.PI,hp:62*tough,v:0,cool:rand(.5,2),lean:0,seed:Math.random(),gone:0})
+    mates([[-3.2,-6],[3.2,-6]]);captain(0,24,o.power,true);G.chief.y=0;G.chief.face=Math.PI;Object.assign(G.hero,{x:0,z:-5,face:0});G.yaw=0;G.pitch=.36;keys()
   }
   // Where a foot may stand, and how high it is there.
   function settle(u){
@@ -214,7 +226,7 @@ const seaFight=(()=>{
     if(u.x>L&&u.x<R){if(Math.abs(u.z)>6.4)u.x=onB?R:L;const k=clamp((u.x-L)/Math.max(.1,R-L));u.y=1.02+.72*Math.sin(k*Math.PI)}else u.y=1.02
   }
   const foesOf=u=>G.men.concat(u.side?G.hero:[]).filter(m=>m.side!==u.side&&m.hp>0)
-  const reachOf=u=>(u.kind==='노'?15:u.kind==='기'?2.9:u.chief?2.5:2.2)
+  const reachOf=u=>(u.kind==='노'?15:u.kind==='기'?2.9:u.rig?u.rig.ride?3:2.5:2.2)
   function harm(u,n,by,push=.5){
     if(u.hp<=0||u.safe>0||G.over)return;u.hp-=n;const dx=u.x-by.x,dz=u.z-by.z,l=Math.hypot(dx,dz)||1;if(!u.me||push>1){u.x+=dx/l*push;u.z+=dz/l*push;settle(u)}G.w.puffs.burst('spark',u.x,u.y+1.2,u.z,by.me?6:3,2.4,.09,.3);if(u.side||u.me)number(u.x,u.y+2,u.z,Math.round(n),u.me?'mine':by.me?'big':'');u.reel=.22
     if(u.me){G.hero.rage=Math.min(100,G.hero.rage+5);G.shake=Math.max(G.shake,.22);G.el.classList.remove('hurt');void G.el.offsetWidth;G.el.classList.add('hurt')}
@@ -225,9 +237,9 @@ const seaFight=(()=>{
   function heavy(){if(G&&!G.over&&G.hero.heavy>G.t)return;if(G&&!G.over&&swing(G.hero.ride?'n5':'down',2.1,3.6))G.hero.heavy=G.t+2.6}
   function rage(){const h=G?.hero;if(!h||G.over||G.phase!=='melee')return;if(h.rage<100)return word('기합이 아직 차지 않았습니다',800);if(swing('whirl',1.7,4.8)){h.rage=0;h.safe=1.2;word(`${heroes[lead].name} · 회천무쌍!`,1200,true)}}
   function roll(){const h=G?.hero;if(!h||G.over||G.phase!=='melee'||h.dash>0||h.hp<=0)return;h.dash=.3;h.safe=.42;h.act=null;G.w.puffs.burst('dust',h.x,h.y+.1,h.z,5,1.2,.4,.5)}
-  function strike(u,foe){u.cool=u.chief?rand(1.3,2.2):rand(1.4,2.7)*(u.side?1:1.05);if(u.chief){u.act={move:['n1','n3','n5','n4'][Math.random()*4|0],t:0,time:.95};setTimeout_(u,.45,()=>{const h=foe;if(u.hp>0&&Math.hypot(h.x-u.x,h.z-u.z)<reachOf(u)+.9)harm(h,u.power*rand(.8,1.25),u,1.1)});return}
-    u.lunge=.36;if(u.kind==='노'){G.w.arrows.add([u.x,u.y+1.3,u.z],[foe.x+rand(-.4,.4),foe.y+1.1,foe.z+rand(-.4,.4)],Math.hypot(foe.x-u.x,foe.z-u.z)/24,()=>{if(G&&foe.hp>0&&Math.random()<.62)harm(foe,foe.me?rand(3,6):rand(7,13),u,.1)});return}
-    setTimeout_(u,.2,()=>{if(foe.hp>0&&u.hp>0&&Math.hypot(foe.x-u.x,foe.z-u.z)<reachOf(u)+.8)harm(foe,foe.me?rand(3.5,7)*(1+G.o.power*.02):rand(9,17),u,.25)})}
+  function strike(u,foe){u.cool=u.rig?rand(1.1,1.9):rand(1.4,2.7)*(u.side?1:1.05);if(u.rig){u.act={move:['n1','n3','n5','n4'][Math.random()*4|0],t:0,time:.95};setTimeout_(u,.45,()=>{const h=foe;if(u.hp>0&&Math.hypot(h.x-u.x,h.z-u.z)<reachOf(u)+.9)harm(h,u.power*rand(.8,1.25),u,1.1)});return}
+    u.lunge=.6;if(u.kind==='노'){G.w.arrows.add([u.x,u.y+1.3,u.z],[foe.x+rand(-.4,.4),foe.y+1.1,foe.z+rand(-.4,.4)],Math.hypot(foe.x-u.x,foe.z-u.z)/24,()=>{if(G&&foe.hp>0&&Math.random()<.62)harm(foe,foe.me?rand(4,8):rand(6,11),u,.1)});return}
+    setTimeout_(u,.27,()=>{if(foe.hp>0&&u.hp>0&&Math.hypot(foe.x-u.x,foe.z-u.z)<reachOf(u)+.8)harm(foe,foe.me?rand(5,9)*(1+G.o.power*.05):rand(8,14)*(u.side?1+G.o.power*.03:1),u,.25)})}
   const later=[];function setTimeout_(u,s,fn){later.push([G,G.t+s,fn])}
   function melee(dt){
     const h=G.hero,all=G.men.concat(h);for(const d of [...later])if(d[0]!==G||d[1]<=G.t){later.splice(later.indexOf(d),1);if(d[0]===G)d[2]()}
@@ -246,8 +258,8 @@ const seaFight=(()=>{
       if(!u.foe||u.foe.hp<=0||(u.seek??0)<G.t){u.seek=G.t+rand(.5,.9);u.foe=foesOf(u).map(q=>[q,Math.hypot(q.x-u.x,q.z-u.z)+(q.me?-.6:0)]).sort((a,b)=>a[1]-b[1])[0]?.[0];if(u.side&&(u.seed<.34||u.chief)&&G.hero.hp>0&&Math.hypot(G.hero.x-u.x,G.hero.z-u.z)<14)u.foe=G.hero}
       const f=u.foe;if(f&&!u.reel){const dx=f.x-u.x,dz=f.z-u.z,d=Math.hypot(dx,dz)||1,want=reachOf(u)*(u.kind==='노'?1:.86);u.face+=wrapA(Math.atan2(dx,dz)-u.face)*Math.min(1,dt*7);if(d>want){vx=dx/d;vz=dz/d}else if(u.kind==='노'&&d<4){vx=-dx/d*.5;vz=-dz/d*.5}if(d<=want+.2&&u.cool<=0)strike(u,f)}
       for(const q of all)if(q!==u&&q.hp>0){const dx=u.x-q.x,dz=u.z-q.z,d=Math.hypot(dx,dz),r=u.kind==='기'||q.kind==='기'?1.5:.85;if(d<r&&d>.001){const k=(r-d)*4;vx+=dx/d*k;vz+=dz/d*k}}
-      const s=(u.kind==='기'?6:u.chief?3.4:3)*(u.act?.2:1),l=Math.hypot(vx,vz),m=Math.min(1,l);if(l>.05){u.x+=vx/l*m*s*dt;u.z+=vz/l*m*s*dt}u.v=lerp(u.v,l>.15?m*s:0,Math.min(1,dt*8));settle(u)}
-    if(!G.over&&h.hp>0&&!G.men.some(m=>m.side&&m.hp>0&&!m.yield_)){if(G.won===undefined)G.won=G.t+1.6;else if(G.t>G.won){G.won=undefined;G.fell=1-G.men.filter(m=>!m.side&&m.hp>0).length/G.troops[0];G.o.land?finish('win'):unboard(true)}}
+      const s=(u.kind==='기'?6:u.mate?u.rig.ride?7:3.8:u.chief?3.4:3)*(u.act?.2:1),l=Math.hypot(vx,vz),m=Math.min(1,l);if(l>.05){u.x+=vx/l*m*s*dt;u.z+=vz/l*m*s*dt}u.v=lerp(u.v,l>.15?m*s:0,Math.min(1,dt*8));settle(u)}
+    if(!G.over&&h.hp>0&&!G.men.some(m=>m.side&&m.hp>0&&!m.yield_)){if(G.won===undefined)G.won=G.t+1.6;else if(G.t>G.won){G.won=undefined;G.fell=clamp(1-G.men.filter(m=>!m.side&&!m.rig&&m.hp>0).length/G.troops[0]);G.o.land?finish('win'):unboard(true)}}
   }
   function sailing(dt){
     for(const s of G.ships){
@@ -268,12 +280,12 @@ const seaFight=(()=>{
   function loop(ms){
     if(!G)return;G.frame=requestAnimationFrame(loop);if(ms-G.last<(phone?24:14)||document.hidden){if(document.hidden)G.last=ms;return}let dt=Math.min(.05,(ms-G.last)/1000);G.last=ms;G.slow=Math.max(0,(G.slow||0)-dt);if(G.slow)dt*=.35;const {w,hero:h}=G;for(let k=0;k<G.speed&&G;k++){G.t+=dt;if(!$('dialog[open]')){if(G.phase==='sail'&&!G.over)sailing(dt);else if(G.phase==='melee')melee(dt)}}if(!G)return;const t=G.t;w.uTime.value=t
     const afloat=G.phase!=='melee'&&!G.o.land,calm=G.phase==='melee'?.25:1
-    for(const s of G.ships){const m=s.mesh;if(s.taken&&G.phase==='sail'){m.visible=false;continue}const down=s.sunk?t-s.sunk:0;m.visible=down<9;const y=swell(s.x,s.z,t)*calm;m.position.set(s.x,y*.7*calm-down*1.1,s.z);m.rotation.set((swell(s.x+Math.sin(s.h)*8,s.z+Math.cos(s.h)*8,t)-swell(s.x-Math.sin(s.h)*8,s.z-Math.cos(s.h)*8,t))*-.06*calm-down*.07,s.h,(s.lean||0)*.12*calm+Math.sin(t*.9+s.mood)*.025*calm+down*.06,'YXZ');if(s.sunk&&down<5&&Math.random()<.3)w.puffs.add('spray',s.x+rand(-6,6),.3,s.z+rand(-6,6),0,1,0,1,1.4,2)}
+    for(const s of G.ships){const m=s.mesh;m.userData.up.visible=G.phase!=='melee'||s!==flag()&&s!==G.foe;s.wash.visible=!s.sunk&&!s.taken;if(s.taken&&G.phase==='sail'){m.visible=false;continue}s.wash.position.set(s.x,swell(s.x,s.z,t)*calm+.12,s.z);s.wash.rotation.y=s.h;s.wash.scale.y=1+clamp(s.v/9)*(G.phase==='sail'?1:0);const down=s.sunk?t-s.sunk:0;m.visible=down<9;const y=swell(s.x,s.z,t)*calm;m.position.set(s.x,y*.7*calm-down*1.1,s.z);m.rotation.set((swell(s.x+Math.sin(s.h)*8,s.z+Math.cos(s.h)*8,t)-swell(s.x-Math.sin(s.h)*8,s.z-Math.cos(s.h)*8,t))*-.06*calm-down*.07,s.h,(s.lean||0)*.12*calm+Math.sin(t*.9+s.mood)*.025*calm+down*.06,'YXZ');if(s.sunk&&down<5&&Math.random()<.3)w.puffs.add('spray',s.x+rand(-6,6),.3,s.z+rand(-6,6),0,1,0,1,1.4,2)}
     // People: crews on the decks from a distance, or the fight itself.
-    w.crowd.begin(t);w.blots.begin();for(const q of w.shade||[])w.blots.put(...q)
-    if(afloat){for(const s of G.ships){if(s.sunk||s.taken)continue;const n=clamp(Math.round(s.crew/4),2,9),c=Math.cos(s.h),q=Math.sin(s.h);for(let i=0;i<n;i++){const z=stern(s.kind)+1+i*1.55,x=(i%2?1:-1)*Math.max(.4,wide(s.kind,z)*.72);w.crowd.put(i%3?'노':'창',s.x+x*c+z*q,1.02+s.mesh.position.y,s.z-x*q+z*c,s.h+(i%2?1.57:-1.57),MAN,s.side?'#7a2a20':'#2a5fc0',i*.3,0)}}}
-    else for(const u of G.men){if(u.chief||u.gone>5)continue;const fall=u.hp<=0?clamp(u.gone*3):0,lean=u.lunge?.42*Math.sin((1-u.lunge/.36)*Math.PI):u.reel?-.28:u.yield_?-.0:0;w.crowd.put(u.kind,u.x,u.y-(u.gone>3.5?(u.gone-3.5)*.4:0)+(fall?.12:0),u.z,u.face,MAN*(u.kind==='기'?1:1)*(u.yield_?.93:1),u.side?G.o.colour||'#7a2a20':'#2a5fc0',u.seed,clamp(u.v/2.4),lean,fall);if(!u.gone)w.blots.put(u.x,u.y,u.z,u.kind==='기'?1.25:.6)}
-    if(!afloat){for(const u of [h,G.chief])if(u&&u.gone!==undefined||u===h){show(u.rig,u,dt,t);if(!(u.hp<=0))w.blots.put(u.x,u.y,u.z,u.rig.ride?1.3:.7)}h.rig.root.visible=true}else h.rig.root.visible=false
+    w.crowd.begin(1);w.blots.begin();for(const q of w.shade||[])w.blots.put(...q)
+    if(afloat){for(const s of G.ships){if(s.sunk||s.taken)continue;const n=clamp(Math.round(s.crew/4),2,9),c=Math.cos(s.h),q=Math.sin(s.h);for(let i=0;i<n;i++){const z=stern(s.kind)+1+i*1.55,x=(i%2?1:-1)*Math.max(.4,wide(s.kind,z)*.72);w.crowd.put([12,17,15][i%3],s.x+x*c+z*q,1+s.mesh.position.y,s.z-x*q+z*c,s.h+(i%2?1.57:-1.57),s.reload>2.4&&s.reload<3.2?'thrust':'idle',s.reload>2.4?(3.2-s.reload)/.8:t*.2+i*.3,{cell:.13,color:s.side?(rough(G.o)?'#5b2a1e':G.o.colour):'#2456b4'})}}}
+    else for(const u of G.men){if(u.chief||u.gone>5)continue;if(u.rig)continue;soldier(u,t,dt);if(!u.gone)w.blots.put(u.x,u.y,u.z,u.kind==='기'?1.25:.6)}
+    if(!afloat){for(const u of [h,...G.men.filter(m=>m.rig)]){if(u.gone>4){u.rig.root.visible=false;continue}show(u.rig,u,dt,t);if(!(u.hp<=0))w.blots.put(u.x,u.y,u.z,u.rig.ride?1.3:.7)}h.rig.root.visible=true}else h.rig.root.visible=false
     w.crowd.end();w.blots.end();w.arrows.step(dt,w.puffs);w.puffs.step(dt);view(dt);hud()
   }
   let eye,at_
@@ -290,5 +302,5 @@ const seaFight=(()=>{
     const key=(id,left,full,ready=true)=>{const b=q(`[data-key=${id}]`);if(!b)return;b.firstChild.style.transform=`scaleY(${clamp(left/full)})`;b.classList.toggle('dim',!ready||left>0);b.classList.toggle('glow',ready&&left<=0&&(id==='hook'||id==='rage'))}
     if(mel){key('heavy',(h.heavy||0)-G.t,2.6);key('rage',100-h.rage,100);key('roll',h.dash||0,.3)}else if(!G.o.land){const e=nearest(f),d=e?far(f,e):999;key('arrow',f.reload,3.2,d<92);key('fire',f.hot,11,d<92);key('ram',f.boost+7,10.4);key('hook',0,1,d<27)}
   }
-  return {start,shipShape,get state(){return G}}
+  return {start,get state(){return G}}
 })()

@@ -399,7 +399,7 @@ const sea3D=(()=>{
     set(lat,lon,heading,mode,moving,lean=0){mark.x=X(lon);mark.z=Z(lat);mark.heading=heading;mark.mode=mode;mark.moving=moving;mark.lean=lean},
     follow(){view.free=false},look(lat,lon){view.free=true;view.x=local(X(lon));view.z=Z(lat)},
     glow(at){sparkle.userData.at=at},storm(v){stormGoal=v},zoom,project,reveal,view,
-    get inner(){return {scene,renderer,camera,local,X,Z,height,view,grow:api.grow||1}},
+    get inner(){return {noise,scene,renderer,camera,local,X,Z,height,view,grow:api.grow||1}},
     get opened(){return !!host}
   }
   return api

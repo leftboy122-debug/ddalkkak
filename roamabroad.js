@@ -601,10 +601,16 @@ const roamAbroad=(()=>{
     ;[view.x,view.y]=at_(me.x,me.z);view.s=3;fit()
   }
   // ---------------------------------------------------------------- doors between the old screens and this one
+  let fromSea=false
+  const leave=()=>{if(fromSea&&state.voyage){fromSea=false;return openVoyage()}showMap()}
   function link(){
     enroll();for(const k of ['fit','towns','reveal','set','follow']){const f=sea3D[k];if(typeof f==='function')try{sea3D[k]=(...a)=>sea3D.opened?f(...a):undefined}catch{}}
     const port=enterPort,open=openVoyage,battle=worldBattle,view=viewScreen,city=enterCity,plan=prepare
-    enterPort=function(k){if(roam.open){closePort();return}const c=byKey(k);if(!c)return port(k);closePort();closeSea();state.roam??={};roam.start({land:k})}
+    enterPort=function(k){if(roam.open){closePort();return}port(k);const b=document.createElement('button');b.className='sign';b.dataset.sign='walk';b.style.left='19%';b.style.top='41%';b.innerHTML=toolIcon('castle')+'<span>성안 걷기</span>';b.onclick=()=>walkIn(k);$('#port').append(b)}
+    // Through the gate on foot, and back to the ship on leaving.
+    async function walkIn(k){
+      const w=$('#seaWait');w.textContent='성문으로 들어가는 중…';w.hidden=false;try{await roam3D.init()}catch(e){console.error(e)}w.hidden=true;if(portOpen!==k||state.view!=='voyage')return;if(!byKey(k))return toast('이 도시는 거리까지 열려 있지 않습니다.');closePort();closeSea();state.roam??={};fromSea=true;roam.start({land:k})
+    }
     openVoyage=function(){return roam.open?Promise.resolve():open()}
     worldBattle=function(...a){if(roam.open)roam.close();return battle(...a)}
     viewScreen=function(id){if(roam.open)return;return view(id)}
@@ -612,6 +618,6 @@ const roamAbroad=(()=>{
     enterCity=function(id){if(roam.open){if(owned(id)){state.seat=id;selected=id;store()}return}return city(id)}
     const lay=layTowns;layTowns=function(){if(sea3D.opened)lay()}
   }
-  return {bind(a){api=a;sea.v=0;halt();if(hull){hull=null;wake=null}api.root().classList.toggle('sailing',!!a.me.ship)},end(){cold=null;if(hull){api.scene.remove(hull);hull.traverse(o=>o.geometry?.dispose());hull=null}},
+  return {leave,bind(a){api=a;sea.v=0;halt();if(hull){hull=null;wake=null}api.root().classList.toggle('sailing',!!a.me.ship)},end(){cold=null;if(hull){api.scene.remove(hull);hull.traverse(o=>o.geometry?.dispose());hull=null}},
     ship,town,tiled,sites,hall,booth,yard,signs,lights,styles,styleOf,folk,harbourFolk,talk,friendly,portOf,byKey,land,arrive,sail,step,deckAt,nearShip,ashore,board,sight,worldMap,course,halt,link,journey,berth,portKey,get sea(){return sea},get going(){return !!path}}
 })()

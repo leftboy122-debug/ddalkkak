@@ -138,7 +138,19 @@ const field3D=(()=>{
   function shadowPool(key,{canvas:c,reach},cap){
     const g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(2*reach,2*reach,1,1).rotateX(-Math.PI/2);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const at=new T.InstancedBufferAttribute(new Float32Array(cap*4),4);at.setUsage(35048);g.setAttribute('aAt',at);g.instanceCount=0
     const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{uMap:{value:new T.CanvasTexture(c)}},vertexShader:'attribute vec4 aAt;varying vec2 vUv;void main(){vUv=uv;vec3 p=position*aAt.w+aAt.xyz;vec4 q=projectionMatrix*viewMatrix*vec4(p,1.);q.z-=.0009*q.w;gl_Position=q;}',fragmentShader:shadeFrag,transparent:true,depthWrite:false}));m.frustumCulled=false;m.renderOrder=1;m.at=at;m.cap=cap;scene.add(m);shades.set(key,m)}
-  const put=(key,X,Y,Z,turn,scale,color,phase=0,go=0,lean=0)=>{const sh=shades.get(key);if(sh){const k=sh.geometry.instanceCount;if(k<sh.cap){sh.at.setXYZW(k,X,Y+.018,Z,typeof scale==='number'?scale:scale.x);sh.geometry.instanceCount=k+1}}const m=pools.get(key);if(!m||m.count>=m.instanceMatrix.count)return;const i=m.count++;quat.setFromAxisAngle(up,turn);mat4.compose(vec.set(X,Y,Z),quat,typeof scale==='number'?size3.setScalar(scale):scale);m.setMatrixAt(i,mat4);if(color&&m.instanceColor)m.instanceColor.setXYZ(i,color.r,color.g,color.b);m.stir.setXYZW(i,phase,go,lean,0)}
+  // Seen from close by, soldiers and travellers wear the full suits of the open country.
+  let fine=null,fineAt=null,boats=null,timber=0
+  const suits={'창+':[20],'극+':[16],'노+':[17],'기+':[20,1],기수:[28,1],농부:[19],상인:[30],여인:[23],선비:[14]}
+  function finely(key,X,Y,Z,turn,scale,color,phase,go,lean){
+    const u=suits[key];if(!u||lens.far>(lens.ease<1?7:8.5))return false;if(fineAt!==scene){boats=null;fineAt=scene;const sun=Workshop.lighting(scene,renderer);sun.position.set(...SUN).multiplyScalar(5);fine=fineCrowd(scene,{cap:260,raw:true,gain:1,limit:phone_?420e3:900e3})}
+    const t=U.uTime.value,clip=lean?'slash':go>.5?'walk':'idle',ok=fine.put(u[0],X,Y,Z,turn+Math.PI/2,clip,lean?(t*1.7+phase)%1:go>.5?t*(u[1]?.8:.95)+phase:t*.2+phase,{mounted:!!u[1],cell:lens.ease<1||lens.far>6?.2:lens.far<5&&phone_<1?.10:.15,scale:.0845*(typeof scale==='number'?scale:1),color:key.endsWith('+')?color:null});if(!ok&&warUI)warUI.stale=true;return ok
+  }
+  // Rivers carry real junks once their timber has been fetched.
+  function sailing(X,Y,Z,turn,scale,color){
+    if(lens.far>16||!fine||fineAt!==scene)return false;if(!timber){timber=1;shipwright.ready().then(()=>{timber=2;if(warUI)warUI.stale=true}).catch(()=>{})}if(timber<2)return false;if(!boats){boats=shipwright.squadron(scene,70,true);boats.begin()}boats.put(X,Y+.03,Z,turn+Math.PI/2,.0205*scale,color.fine??=new T.Color().setRGB(color.r,color.g,color.b,T.SRGBColorSpace));return true
+  }
+  const phone_=matchMedia('(pointer:coarse)').matches?1:0
+  const put=(key,X,Y,Z,turn,scale,color,phase=0,go=0,lean=0)=>{if(suits[key]&&finely(key,X,Y,Z,turn,scale,color,phase,go,lean)||key==='배'&&sailing(X,Y,Z,turn,scale,color))return;const sh=shades.get(key);if(sh){const k=sh.geometry.instanceCount;if(k<sh.cap){sh.at.setXYZW(k,X,Y+.018,Z,typeof scale==='number'?scale:scale.x);sh.geometry.instanceCount=k+1}}const m=pools.get(key);if(!m||m.count>=m.instanceMatrix.count)return;const i=m.count++;quat.setFromAxisAngle(up,turn);mat4.compose(vec.set(X,Y,Z),quat,typeof scale==='number'?size3.setScalar(scale):scale);m.setMatrixAt(i,mat4);if(color&&m.instanceColor)m.instanceColor.setXYZ(i,color.r,color.g,color.b);m.stir.setXYZW(i,phase,go,lean,0)}
   const rgbOf=new Map(),paintOf=c=>{let v=rgbOf.get(c);if(!v){v=tone_.clone().setStyle(c,'srgb-linear');rgbOf.set(c,v)}return v}
   async function open(host,plan){
     if(!ready())return false
@@ -232,7 +244,7 @@ pool('마을',fieldKit.village(),50,still)
     const c=Math.cos(v.look),s=Math.sin(v.look),push=(v.lunge||0)/HXW*1.6,sh=v.shake?Math.sin(now/22)*.03*v.shake:0,bx=X+c*push+sh,bz=Z-s*push,fade=v.fade?clamp(v.fade,.02,1):1,go=v.go?1:v.lunge?.8:u.conf?.35:0
     if(wet){for(const [a,b] of [[.14,.0],[-.2,.24],[-.18,-.24]].slice(0,v.men>2500?3:v.men>1000?2:1))put('배',bx+c*a+s*b,-.07+Math.sin(now/600+a*9)*.012,bz-s*a+c*b,v.look,.82*fade,color)}
     else{
-      const arm=u.arm==='병기'?'창':u.arm,room=(k,m)=>pools.get(arm+k).count<m,type=arm+(lens.far<(lens.ease<1?3.2:5.5)&&room('+',horse?170:330)?'+':lens.far<(lens.ease<1?6.5:13)&&room('~',horse?390:850)?'~':''),few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
+      const arm=u.arm==='병기'?'창':u.arm,room=(k,m)=>pools.get(arm+k).count<m,type=arm+(lens.far<(lens.ease<1?7:8.5)&&room('+',horse?170:330)?'+':lens.far<(lens.ease<1?6.5:13)&&room('~',horse?390:850)?'~':''),few=u.arm==='병기'?Math.min(n,16):n,line=ranksOf(u.f,few,horse)
       for(let i=0;i<line.length;i++){const [a,b]=line[i],j=(hash(i,u.max)-.5)*.018,x=bx+c*a+s*b+j,z=bz-s*a+c*b+j;if(lens.far<13)spot(stage.blot,x,land.height(x,z),z,horse?.17:.1,0,1,1);put(type,x,land.height(x,z),z,v.look+(u.conf?Math.sin(now/300+i*2)*1.4:(hash(i,7)-.5)*.16),(1+(hash(i,3)-.5)*.1)*fade,color,hash(i,u.max+1),go,v.lunge?1:0)}
       if(u.arm==='병기')put('병기',bx+c*.1,land.height(bx,bz),bz-s*.1,v.look,.95*fade,color,0,0)
     }
@@ -248,7 +260,7 @@ pool('마을',fieldKit.village(),50,still)
     const q=Math.min(devicePixelRatio||1,lens.ease<1?1.25:w<900?2:1.6);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);const s=renderer.getSize(new T.Vector2());if(s.x!==w||s.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
     U.uTime.value=now/1000%3600;lookFrom();flagsReady()
     const g=stage.ground.uniforms,m=state.month;g.uSnow.value=m===12||m<3?stage.country?1:stage.north?1:0:0;g.uAutumn.value=m>8&&m<12?1:0;g.uLine.value=clamp(.42-lens.far*.011,.06,.34)
-    for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;flagMesh.geometry.instanceCount=0
+    for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;if(fine&&fineAt===scene)fine.begin(1);if(boats&&fineAt===scene)boats.begin();flagMesh.geometry.instanceCount=0
     const near=(X,Z,r)=>Math.abs(X-lens.x)<lens.far*camera.aspect*.52+r+1&&Z-lens.z>-lens.far*1.25-r&&Z-lens.z<lens.far*.62+r
     stage.near=near;extra?.(near)
     for(const [key,f] of Object.entries(W.fac)){const [x,y]=hexXY(+key),X=vx(x),Z=vz(y);if(f.k==='함정'&&f.s!==(W.land?myForce():0)||!near(X,Z,1))continue;const grow=f.wait?.62:1,turn=f.k==='화구'||f.k==='토루'&&f.d!==undefined?-[0,60,120,180,240,300][f.d||0]*Math.PI/180+(f.k==='토루'?Math.PI/2:0):0;put(f.k,X,(['토루','함정','화종','화구'].includes(f.k)?land.height(X,Z)-.004:seat(X,Z)-.006),Z,turn,new T.Vector3(.98,.98*grow,.98),paintOf(sideColor(f.s)));if(['막사','성채','진'].includes(f.k))hoist(X+.24,land.height(X,Z)+.02,Z-.2,.85,W.land?heroes[forceOf(f.s).lord].name[0]:f.s?'敵':'我',sideColor(f.s))}
@@ -258,6 +270,7 @@ pool('마을',fieldKit.village(),50,still)
     for(const p of pools.values()){p.instanceMatrix.needsUpdate=p.count>0;p.stir.needsUpdate=p.count>0;if(p.instanceColor)p.instanceColor.needsUpdate=p.count>0;p.visible=p.count>0}
     for(const s of shades.values()){s.at.needsUpdate=true;s.visible=s.geometry.instanceCount>0}stage.blot.at.needsUpdate=stage.blot.box.needsUpdate=true
     flagMesh.at.needsUpdate=flagMesh.cell.needsUpdate=true;stage.fire.at.needsUpdate=stage.fire.box.needsUpdate=true
+    if(fine&&fineAt===scene){fine.end();boats?.end()}
     renderer.render(scene,camera)
   }
   // Hexagons to colour: a map from position to [r,g,b,a] in bytes.
