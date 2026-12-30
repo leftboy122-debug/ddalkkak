@@ -22,7 +22,7 @@ for(const name of ['andes','bamboo','blaze','britain','camp','cliff','coast','de
 // 15.0: scenarios and their films. The rendered pictures live in a cache of their own that outlasts updates.
 assets.push('./film.js','./film.css','./talebook.js','./epic.js','./talemore.js','./tales.js','./plates.js')
 // 16.0: 장수제, the life of a single officer.
-assets.push('./lifebook.js','./life.js','./lifebout.js','./lifeui.js','./lifeedit.js','./lifeland.js','./lifewar.js','./lifefield.js','./lifewarui.js','./lifemap.js','./fieldkit.js','./fieldfolk.js','./field3d.js','./fieldview.js','./life.css')
+assets.push('./lifebook.js','./life.js','./lifebout.js','./lifeui.js','./lifeedit.js','./lifeland.js','./lifewar.js','./lifefield.js','./lifewarui.js','./lifemap.js','./fieldkit.js','./fieldfolk.js','./seafight.js','./seafolk.js','./field3d.js','./fieldview.js','./life.css')
 const filmCache='chronicle-films-1'
 let fetching=false
 async function keepFilms(list){

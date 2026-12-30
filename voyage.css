@@ -122,3 +122,46 @@
 .forts .ours{background:#fff3cb;border-color:#c79a3a;color:#6b3b08}
 .forts .next{background:#ffe3dc;border-color:#c0391f;color:#8b1c08}
 .forts .pic{width:26px;height:26px}
+
+/* People and ships met on the chart */
+#seaFolk{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#seaFolk button{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:4px;min-height:0;padding:2px 8px 2px 3px;color:#f3ead2;background:#17262ed9;border:1px solid #a7bcc0;border-radius:12px;box-shadow:0 2px 5px #0007;font:700 11.5px/1.35 "Malgun Gothic",sans-serif;white-space:nowrap}
+#seaFolk button:before{content:"";position:absolute;inset:-10px -4px}
+#seaFolk button:active:enabled{translate:none}
+#seaFolk i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#e9ddba;color:#2b2414;font:800 11px/1 serif}
+#seaFolk .bad{background:#4b120ce6;border-color:#ff9068}#seaFolk .bad i{background:#ff9068;color:#3a0a05}
+#seaFolk .on{border-color:#ffe08a;box-shadow:0 0 0 2px #ffe08a}
+#seaFolk .hot,#seaFolk .help{animation:sfPulse .7s infinite alternate}#seaFolk .help{background:#8a5a10ee}
+@keyframes sfPulse{to{box-shadow:0 0 0 4px #ff6a3aaa}}
+#meet{position:absolute;z-index:6;left:50%;bottom:calc(var(--bottom,0px) + 16px);transform:translateX(-50%);width:min(680px,calc(100% - 20px));display:grid;grid-template-columns:112px 1fr;gap:14px;padding:14px;color:#f8ecd0;background:linear-gradient(#3b2415f7,#21130af9);border:2px solid var(--brass);border-radius:8px;box-shadow:0 10px 34px #000b;animation:reveal .22s}
+#meet[hidden]{display:none}#meet.bad{border-color:#ff7a4a;background:linear-gradient(#4a160ff8,#210806fa)}
+#meet img{width:112px;height:138px;object-fit:cover;object-position:top;border:1px solid var(--brass);border-radius:4px}
+#meet h3{margin:0 0 4px;font:800 19px/1.2 var(--serif);color:#ffe6a3}#meet p{margin:0 0 10px;font-size:14.5px;line-height:1.5}
+.meetKeys{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.meetKeys button{display:grid;justify-items:start;gap:0;min-height:46px;padding:5px 12px;text-align:left;color:#fff1cd;background:#ffffff14;border:1px solid #e3bd6899;border-radius:5px}
+.meetKeys button:first-child{background:linear-gradient(#b43a1e,#741a0a)}.meetKeys button:disabled{opacity:.42}
+.meetKeys b{font:800 15px var(--serif)}.meetKeys small{font-size:11.5px;color:#e6cf9f}
+.seaSpoils{margin:6px 0;padding-left:20px;line-height:1.8;text-align:left}
+@media(max-width:560px){#meet{grid-template-columns:68px 1fr;gap:10px;padding:10px}#meet img{width:68px;height:86px}#meet p{font-size:13.5px;margin-bottom:0}#meet>div{display:contents}#meet h3{grid-column:2;grid-row:1;align-self:end}#meet img{grid-row:1/3}#meet p{grid-column:2}.meetKeys{grid-column:1/-1}}
+/* Battle at sea and on foot */
+#seaFight{position:absolute;inset:0;z-index:9;overflow:hidden;background:#0c2a44;color:#fff6df;touch-action:none;--sb:env(safe-area-inset-bottom)}
+#seaFight #seaView{position:absolute;inset:0;width:100%;height:100%}
+.sfPad{position:absolute;inset:0;touch-action:none}
+.sfTop{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.sfMine{display:flex;gap:8px;align-items:center}.sfMine img{width:52px;height:60px;object-fit:cover;object-position:top;border:2px solid #e3bd68;border-radius:6px}
+.sfTop b{font:800 15px var(--serif);text-shadow:0 1px 3px #000}.sfTop small{display:block;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.sfBar{display:block;width:min(200px,36vw);height:9px;margin:2px 0;background:#0009;border:1px solid #fff8;border-radius:5px;overflow:hidden}.sfBar i{display:block;height:100%;background:linear-gradient(#8fe36b,#3f9a2c);transition:width .2s}.sfBar.foe i{background:linear-gradient(#ff8a5c,#c02a12)}
+.sfFoes{display:grid;gap:4px;justify-items:end;text-align:right}.sfFoes .out{opacity:.45}.sfFoes .sfBar{width:min(150px,32vw)}
+.sfWord{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);width:max-content;max-width:92%;padding:6px 18px;font:800 18px/1.35 var(--serif);text-align:center;text-shadow:0 2px 6px #000;background:linear-gradient(90deg,transparent,#0009 18% 82%,transparent);opacity:0;transition:opacity .2s;pointer-events:none}.sfWord.on{opacity:1}.sfWord.huge{font-size:clamp(24px,6vw,40px);color:#ffe39a}
+.sfNos{position:absolute;inset:0;pointer-events:none}.sfNos span{position:absolute;font:800 15px sans-serif;color:#ffe9b8;text-shadow:0 1px 3px #000,0 0 3px #000;animation:sfNo .85s both}.sfNos .big{font-size:21px;color:#ffd257}.sfNos .mine{color:#ff8d79}
+@keyframes sfNo{from{transform:translate(-50%,-20%) scale(1.3)}30%{transform:translate(-50%,-110%)}to{transform:translate(-50%,-210%);opacity:0}}
+.sfStick{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:calc(26px + var(--sb));width:128px;height:128px;border-radius:50%;background:#0003;border:2px solid #fff7;touch-action:none}.sfStick[hidden]{display:none}.sfStick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff9;box-shadow:0 2px 8px #0006}
+.sfKeys{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(22px + var(--sb));display:flex;gap:8px}
+.sfKeys button{position:relative;overflow:hidden;width:78px;height:78px;padding:0;display:grid;place-content:center;justify-items:center;color:#fff3d3;background:#5a2414e0;border:2px solid #e3bd68;border-radius:50%;touch-action:none}
+.sfKeys button i{position:absolute;inset:0;background:#000a;transform:scaleY(0);transform-origin:top}.sfKeys button>:not(i){position:relative}.sfKeys b{font:800 16px var(--serif)}.sfKeys small{font-size:10px;opacity:.85}.sfKeys .dim{opacity:.62}.sfKeys .glow{animation:sfPulse .6s infinite alternate;background:#b43a1e}
+#seaFight[data-phase=melee] .sfKeys{width:178px;height:176px;display:block}#seaFight[data-phase=melee] .sfKeys button{position:absolute;width:66px;height:66px}#seaFight[data-phase=melee] .sfKeys [data-key=hit]{right:0;bottom:0;width:96px;height:96px;background:#a3301ae0}#seaFight[data-phase=melee] .sfKeys [data-key=heavy]{right:106px;bottom:2px}#seaFight[data-phase=melee] .sfKeys [data-key=roll]{right:88px;bottom:74px}#seaFight[data-phase=melee] .sfKeys [data-key=rage]{right:8px;bottom:106px}
+.sfAuto,.sfRun{position:absolute;top:calc(80px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));min-height:38px;padding:0 14px;color:#fff1cd;background:#1a130dcc;border:1px solid #e3bd68;border-radius:5px;font-weight:700}.sfRun{left:calc(max(10px,env(safe-area-inset-left)) + 72px)}.sfAuto.on{background:#2f6fb0}
+.sfFade{position:absolute;inset:0;background:#07121a;opacity:0;transition:opacity .7s;pointer-events:none}.sfFade.on{opacity:1}
+#seaFight.hurt:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #d01c0c;animation:sfHurt .4s both}@keyframes sfHurt{to{opacity:0}}
+@media(max-width:560px){#seaFight[data-phase=sail] .sfKeys{left:10px;right:10px;justify-content:space-between}.sfFoes small{font-size:11px}}
+@media(hover:hover) and (pointer:fine){.sfStick{opacity:.55}}

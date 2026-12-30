@@ -375,6 +375,7 @@ const sea3D=(()=>{
       const put=(k,A,B,C)=>{p.array.set([x+dx*A-dz*B,y+C,z+dz*A+dx*B],k*3)};put(0,.05,0,0);put(1,-.03,0,0);put(2,-.02,.13,f);put(3,.05,0,0);put(4,-.03,0,0);put(5,-.02,-.13,f);p.needsUpdate=true})
     planTrees()
     sun.position.set(mx,my,mark.z).addScaledVector(dir,9);sun.target.position.set(mx,my,mark.z);sun.color.copy(uniforms.uSunColor.value).multiplyScalar(.7);sun.shadow.camera.left=sun.shadow.camera.bottom=-3*grow;sun.shadow.camera.right=sun.shadow.camera.top=3*grow;sun.shadow.camera.updateProjectionMatrix()
+    api.grow=grow;api.extra?.(t,dt,n,grow)
     renderer.render(scene,camera)
     api.onDraw?.()
   }
@@ -398,6 +399,7 @@ const sea3D=(()=>{
     set(lat,lon,heading,mode,moving,lean=0){mark.x=X(lon);mark.z=Z(lat);mark.heading=heading;mark.mode=mode;mark.moving=moving;mark.lean=lean},
     follow(){view.free=false},look(lat,lon){view.free=true;view.x=local(X(lon));view.z=Z(lat)},
     glow(at){sparkle.userData.at=at},storm(v){stormGoal=v},zoom,project,reveal,view,
+    get inner(){return {scene,renderer,camera,local,X,Z,height,view,grow:api.grow||1}},
     get opened(){return !!host}
   }
   return api

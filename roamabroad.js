@@ -613,5 +613,5 @@ const roamAbroad=(()=>{
     const lay=layTowns;layTowns=function(){if(sea3D.opened)lay()}
   }
   return {bind(a){api=a;sea.v=0;halt();if(hull){hull=null;wake=null}api.root().classList.toggle('sailing',!!a.me.ship)},end(){cold=null;if(hull){api.scene.remove(hull);hull.traverse(o=>o.geometry?.dispose());hull=null}},
-    town,tiled,sites,hall,booth,yard,signs,lights,styles,styleOf,folk,harbourFolk,talk,friendly,portOf,byKey,land,arrive,sail,step,deckAt,nearShip,ashore,board,sight,worldMap,course,halt,link,journey,berth,portKey,get sea(){return sea},get going(){return !!path}}
+    ship,town,tiled,sites,hall,booth,yard,signs,lights,styles,styleOf,folk,harbourFolk,talk,friendly,portOf,byKey,land,arrive,sail,step,deckAt,nearShip,ashore,board,sight,worldMap,course,halt,link,journey,berth,portKey,get sea(){return sea},get going(){return !!path}}
 })()
