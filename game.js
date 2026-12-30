@@ -469,6 +469,6 @@ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol!
     })
     return navigator.serviceWorker.ready
   }).then(()=>{
-    status.textContent='✓ 16.2 · 오프라인 준비 완료'
+    status.textContent='✓ 16.3 · 오프라인 준비 완료'
   }).catch(failed)
 }

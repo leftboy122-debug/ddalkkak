@@ -14,11 +14,14 @@ function dyed(img,key,color){
   const id=key+color;if(warTints.has(id))return warTints.get(id)
   const c=document.createElement('canvas');c.width=c.height=108;const g=c.getContext('2d');g.drawImage(img,0,0,108,108);g.globalCompositeOperation='source-atop';g.globalAlpha=.42;g.fillStyle=color;g.fillRect(0,0,108,108);warTints.set(id,c);return c
 }
-const sideColor=s=>s?'#c2321c':'#1f55d0'
+const sideColor=s=>W.land?forceOf(s)?.color||'#777':s?'#c2321c':'#1f55d0'
+// The regiments that answer to the player.
+const mineU=u=>W.land?!!u.cmd&&u.s===myForce():u.s===0
+const myUnits=()=>wUnits().filter(mineU)
 function closeWar(){if(!warUI)return;cancelAnimationFrame(warUI.frame);warUI.gone=true;warUI=null;$('#war').replaceChildren()}
 const alive_=ui=>{if(ui.gone||warUI!==ui)throw 'gone'}
 async function openWar(){
-  W=state.life.war;closeWar()
+  closeWar();W=state.life.war;useGrid(11,16)
   const F=W.F;sortie='life';selected=lifeTowns[F.to].place;state.life.fight=F
   viewScreen('war')
   const el=$('#war')
@@ -26,7 +29,7 @@ async function openWar(){
       <nav class="toolbox"><button id="warZoomIn">${toolIcon('plus')}<span>확대</span></button><button id="warZoomOut">${toolIcon('minus')}<span>축소</span></button><button id="warFast">${toolIcon('skip')}<span>빠르게</span></button><button id="warMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="warHelp">${toolIcon('help')}<span>도움말</span></button><button id="warFlee">${toolIcon('flag')}<span>퇴각</span></button></nav></div>
     <div id="warField"><div id="warMap"><canvas id="warBase"></canvas><canvas id="warLive"></canvas></div></div>
     <div id="warCard"></div><div id="warFoot"><p id="warSay" role="status"></p><button id="warAuto" aria-pressed="false">위임</button><button id="warEndTurn" class="primary">차례 마침</button></div>`
-  const ui=warUI={sel:null,mode:null,busy:true,auto:false,fast:false,view:new Map(),fx:[],zoom:clamp(innerWidth/ (warWide*.62),.62,1),img:{},frame:0}
+  const ui=warUI={shaker:$('#warMap'),sel:null,mode:null,busy:true,auto:false,fast:false,view:new Map(),fx:[],zoom:clamp(innerWidth/ (warWide*.62),.62,1),img:{},frame:0}
   for(const u of W.units)ui.view.set(u,{x:hexXY(u.pos)[0],y:hexXY(u.pos)[1],men:u.men,face:u.s===attackSide()?1:-1,back:null})
   $('#warZoomIn').onclick=()=>warZoom(1.2);$('#warZoomOut').onclick=()=>warZoom(.83)
   $('#warFast').onclick=()=>{ui.fast=!ui.fast;$('#warFast').setAttribute('aria-pressed',ui.fast)}
@@ -38,7 +41,7 @@ async function openWar(){
   $('#warLive').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();warTap(warHexAt((e.clientX-r.left)/ui.zoom,(e.clientY-r.top)/ui.zoom))}
   try{
     const land=({green:'day',dusk:'autumn'})[fieldClimate()]||fieldClimate(),names={turf:'ground-'+land,earth:land==='snow'||land==='desert'?`ground-${land}2`:'ground-earth',leaf:'ground-leaf',water:'ground-water',nature:'bf-'+land,works:'bf-camp'}
-    ui.land=land
+    ui.clime=land
     await Promise.all([...Object.entries(names).map(async([k,n])=>ui.img[k]=await fieldImage(n)),...new Set([...Object.values(warSoldier)])].map(async n=>{if(typeof n==='string')ui.img[n]=await fieldImage(n)}))
     await Promise.all(W.units.filter(wReal).map(async u=>{try{ui.img['o'+W.units.indexOf(u)]=await fieldImage(unitArt({id:u.id,role:u.arm==='기'?'기병':heroes[u.id].role==='기병'?'창병':heroes[u.id].role}).replace(/^assets\/|\.webp$/g,''))}catch{}}))
     alive_(ui)
@@ -74,7 +77,7 @@ function warPaint(){
   for(const x of [48,150,262,384,630,742,856,966])roof(x,30,64,34,r()<.5?'#5b6470':'#6d6253')
   for(let p=0;p<WC*WR;p++){hexPath(g,...hexXY(p));g.strokeStyle='#1d1a12';g.globalAlpha=.17;g.lineWidth=1;g.stroke()}
   g.globalAlpha=1
-  const sheet=ui.land,k=.72
+  const sheet=ui.clime,k=.72
   for(let p=0;p<WC*WR;p++){
     const [x,y]=hexXY(p),t=W.g[p]
     if(t==='b'){g.fillStyle='#4a2f17';g.fillRect(x-25,y-40,50,80);g.fillStyle='#9a6a3a';for(let i=-37;i<38;i+=9)g.fillRect(x-22,y+i,44,7);g.fillStyle='#5f3c1d';g.fillRect(x-27,y-40,5,80);g.fillRect(x+22,y-40,5,80)}
@@ -107,11 +110,13 @@ function warZoom(k){
   const c=$('#warLive'),q=Math.min(2,(devicePixelRatio||1)*Math.max(1,ui.zoom));c.width=warWide*q;c.height=warTall*q;ui.q=q
   f.scrollTo(cx*ui.zoom-f.clientWidth/2,cy*ui.zoom-f.clientHeight/2);ui.stale=true
 }
-function warLook(u,smooth){if(!u)return;const f=$('#warField'),v=warUI.view.get(u);f.scrollTo({left:v.x*warUI.zoom-f.clientWidth/2,top:v.y*warUI.zoom-f.clientHeight*.55,behavior:smooth?'smooth':'instant'})}
-function warSeen(v){const f=$('#warField'),z=warUI.zoom,x=v.x*z-f.scrollLeft,y=v.y*z-f.scrollTop;return x>40&&y>70&&x<f.clientWidth-40&&y<f.clientHeight-30}
+function warFocus(x,y,smooth){if(warUI.land)return landFocus(x,y,smooth);const f=$('#warField');f.scrollTo({left:x*warUI.zoom-f.clientWidth/2,top:y*warUI.zoom-f.clientHeight*.55,behavior:smooth?'smooth':'instant'})}
+function warLook(u,smooth){const v=u&&warUI.view.get(u);if(v)warFocus(v.x,v.y,smooth)}
+function warSeen(v){if(warUI.land)return landSeen(v.x,v.y);const f=$('#warField'),z=warUI.zoom,x=v.x*z-f.scrollLeft,y=v.y*z-f.scrollTop;return x>40&&y>70&&x<f.clientWidth-40&&y<f.clientHeight-30}
 const warHexAt=(x,y)=>{let best=-1,d=1e9;for(let p=0;p<WC*WR;p++){const [a,b]=hexXY(p),k=(a-x)**2+((b-y)*1.05)**2;if(k<d){d=k;best=p}}return d<3600?best:-1}
-function warSync(){for(const [u,v] of warUI.view){[v.x,v.y]=hexXY(u.pos);v.men=u.men;v.back=null}warUI.stale=true;warHead()}
+function warSync(){if(W.land)return landRefresh();for(const [u,v] of warUI.view){[v.x,v.y]=hexXY(u.pos);v.men=u.men;v.back=null}warUI.stale=true;warHead()}
 function warHead(){
+  if(warUI.land)return landHead()
   const ours=wTotal(0),theirs=wTotal(1),[a,b]=W.start
   $('#warDay').textContent=`${Math.min(W.day,warDays)}일 / ${warDays}일`
   $('#warSky').textContent=`${warSky[W.sky]} · ${W.wind[1]?hexDirs[W.wind[0]][0]+'쪽으로 '+(W.wind[1]>1?'강풍':'바람'):'바람 없음'} · 자재 ${W.stock[0]}`
@@ -130,6 +135,7 @@ function warLoop(ui){
   }
   ui.frame=requestAnimationFrame(tick)
 }
+function warFlame(g,x,y,now,p){for(let i=0;i<5;i++){const a=now/170+i*2.1+p,h=20+Math.sin(a)*8+i%2*8,ox=(i-2)*14;const l=g.createLinearGradient(0,y+14,0,y-h);l.addColorStop(0,'#ffe27acc');l.addColorStop(.5,'#ff7a1ec0');l.addColorStop(1,'#c4200000');g.fillStyle=l;g.beginPath();g.moveTo(x+ox-11,y+14);g.quadraticCurveTo(x+ox-9,y-4,x+ox+Math.sin(a*1.3)*6,y-h);g.quadraticCurveTo(x+ox+10,y-4,x+ox+11,y+14);g.fill()}}
 function warDraw(now){
   const ui=warUI,c=$('#warLive'),g=c.getContext('2d');g.setTransform(ui.q,0,0,ui.q,0,0);g.clearRect(0,0,warWide,warTall)
   const mark=(p,color,k=.94)=>{hexPath(g,...hexXY(p),k);g.fillStyle=color;g.fill()},ring=(p,color,w=3)=>{hexPath(g,...hexXY(p),.93);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
@@ -144,7 +150,7 @@ function warDraw(now){
   for(const [u,v] of ui.view)if(v.men>0)things.push([v.y+(u.pos!==undefined&&W.g[u.pos]==='g'?30:0),()=>warRegiment(g,u,v,now)])
   things.sort((a,b)=>a[0]-b[0]);for(const t of things)t[1]()
   for(const [u,v] of ui.view)if(v.men>0)warLabel(g,u,v,now)
-  for(const p of Object.keys(W.fires)){const [x,y]=hexXY(+p);for(let i=0;i<5;i++){const a=now/170+i*2.1+p*1,h=20+Math.sin(a)*8+i%2*8,ox=(i-2)*14;const l=g.createLinearGradient(0,y+14,0,y-h);l.addColorStop(0,'#ffe27acc');l.addColorStop(.5,'#ff7a1ec0');l.addColorStop(1,'#c4200000');g.fillStyle=l;g.beginPath();g.moveTo(x+ox-11,y+14);g.quadraticCurveTo(x+ox-9,y-4,x+ox+Math.sin(a*1.3)*6,y-h);g.quadraticCurveTo(x+ox+10,y-4,x+ox+11,y+14);g.fill()}}
+  for(const p of Object.keys(W.fires))warFlame(g,...hexXY(+p),now,+p)
   ui.fx=ui.fx.filter(f=>{const t=(now-f.at)/f.time;if(t<0)return true;if(t>=1)return false;f.draw(g,t);return true})
   if(wetSky()){g.strokeStyle=W.sky==='rain'?'#dbe9ff88':'#ffffffcc';g.lineWidth=W.sky==='rain'?1.3:3;for(let i=0;i<150;i++){const x=(i*197+now*(W.sky==='rain'?.12:.03))%warWide,y=(i*331+now*(W.sky==='rain'?1.1:.09))%warTall;g.beginPath();g.moveTo(x,y);g.lineTo(x-(W.sky==='rain'?4:0),y+(W.sky==='rain'?17:1));g.stroke()}}
 }
@@ -167,8 +173,8 @@ function warRegiment(g,u,v,now){
   const ui=warUI,i=W.units.indexOf(u),color=sideColor(u.s),horse=u.arm==='기',n=clamp(Math.ceil(6*v.men/Math.max(u.max,1200)),1,6),walk=v.go?Math.sin(now/70)*2.2:0,shake=v.shake?Math.sin(now/22)*4*v.shake:0,x=v.x+shake+(v.lunge||0)*v.face,y=v.y
   g.save();if(v.fade)g.globalAlpha=v.fade
   g.fillStyle=color;g.globalAlpha*=.4;g.beginPath();g.ellipse(x,y+13,38,19,0,0,7);g.fill();g.globalAlpha=v.fade||1
-  if(u.s===0&&W.side===0&&!u.acted&&!ui.busy){g.strokeStyle='#ffffffcc';g.lineWidth=2;g.beginPath();g.ellipse(x,y+13,39,20,0,0,7);g.stroke()}
-  const img=ui.img[warSoldier[u.role]],coat=img&&dyed(img,u.role,color),size=horse?52:46,off=ui.img['o'+i]
+  if(mineU(u)&&(W.land||W.side===0)&&!u.acted&&!ui.busy){g.strokeStyle='#ffffffcc';g.lineWidth=2;g.beginPath();g.ellipse(x,y+13,39,20,0,0,7);g.stroke()}
+  const img=ui.img[warSoldier[u.role]],coat=img&&dyed(img,u.role,color),size=horse?52:46,off=ui.img[W.land?'u'+u.k:'o'+i]
   const men=warRanks[u.f].slice(0,n).map(([a,b],k)=>({a,b:b*.95,k})).concat({a:-1,b:3,lead:true}).sort((p,q)=>p.b-q.b)
   const stamp=(im,cx,cy,s)=>{g.save();g.translate(cx,cy);if(v.face<0)g.scale(-1,1);g.drawImage(im,-s/2,-s*.86,s,s);g.restore()}
   for(const m of men){const bob=v.go?Math.abs(Math.sin(now/90+(m.k||0)))*3:0;if(m.lead)stamp(off||coat||img,x+m.a*v.face,y+m.b+13-bob,off?horse?78:70:54);else if(coat)stamp(coat,x+m.a*1.5*v.face,y+m.b+12-bob+walk*.2,size)}
@@ -178,10 +184,12 @@ function warRegiment(g,u,v,now){
   g.restore();g.globalAlpha=1
 }
 // Names and bars go over every body so that a rear rank never hides them.
+// On the country map the bar is blue for our own house and red for its enemies.
+const wHostile2=u=>myForce()<0||u.s!==myForce()
 function warLabel(g,u,v,now){
   const x=v.x,y=v.y;g.save();if(v.fade)g.globalAlpha=v.fade;g.textAlign='center';g.textBaseline='middle'
   const w=66,ty=y+25;g.fillStyle='#10131be0';g.fillRect(x-w/2-2,ty-1,w+4,23);g.fillStyle='#fff';g.font='700 11px sans-serif';g.fillText(`${u.arm[0]} ${u.n.slice(0,4)} ${Math.round(v.men).toLocaleString('ko')}`,x,ty+6,w)
-  g.fillStyle='#ffffff30';g.fillRect(x-w/2,ty+13,w,3);g.fillRect(x-w/2,ty+17,w,3);g.fillStyle=u.s?'#ff7358':'#6db0ff';g.fillRect(x-w/2,ty+13,w*v.men/u.max,3);g.fillStyle='#ffd34d';g.fillRect(x-w/2,ty+17,w*clamp(u.mo/100,0,1),3)
+  g.fillStyle='#ffffff30';g.fillRect(x-w/2,ty+13,w,3);g.fillRect(x-w/2,ty+17,w,3);g.fillStyle=W.land?wHostile2(u)?'#ff7358':'#6db0ff':u.s?'#ff7358':'#6db0ff';g.fillRect(x-w/2,ty+13,w*v.men/u.max,3);g.fillStyle='#ffd34d';g.fillRect(x-w/2,ty+17,w*clamp(u.mo/100,0,1),3)
   if(u.conf){g.fillStyle='#d59bff';g.font='800 20px serif';g.fillText('?!',x+22,y-34+Math.sin(now/200)*3)}
   g.restore();g.globalAlpha=1
 }
@@ -199,31 +207,32 @@ async function warPlay(show){
     if(kind==='walk'){const [u,from,path]=a,v=ui.view.get(u);v.go=true;if(!warSeen(v))warLook(u,true);let prev=hexXY(from);for(const p of path){const to=hexXY(p),one=prev;if(Math.abs(to[0]-one[0])>2)v.face=Math.sign(to[0]-one[0]);await warTween(125,t=>{v.x=one[0]+(to[0]-one[0])*t;v.y=one[1]+(to[1]-one[1])*t});prev=to}v.go=false}
     if(kind==='push'){const [u,from,to]=a,v=ui.view.get(u),p=hexXY(from),q=hexXY(to);await warTween(170,t=>{v.x=p[0]+(q[0]-p[0])*t;v.y=p[1]+(q[1]-p[1])*t})}
     if(kind==='hit'){
-      const [u,b,n]=a,vb=ui.view.get(b);if(vb.men<=0)continue
+      const [u,b,n]=a,vb=ui.view.get(b);if(!vb||vb.men<=0||!n)continue
       if(!warSeen(vb))warLook(b,true)
-      if(u){const va=ui.view.get(u),dx=vb.x-va.x;if(Math.abs(dx)>4)va.face=Math.sign(dx)
+      if(u&&ui.view.get(u)){const va=ui.view.get(u),dx=vb.x-va.x;if(Math.abs(dx)>4)va.face=Math.sign(dx)
         if(hexFar(u.pos,b.pos)>1&&(u.arm==='노'||u.arm==='병기')){const [ax,ay,bx,by]=[va.x,va.y,vb.x,vb.y];for(let i=0;i<7;i++)warFx(300,(g,t)=>{const x=ax+(bx-ax)*t+(i-3)*6,y=ay+(by-ay)*t-30-Math.sin(t*3.14)*60;g.strokeStyle='#f6ecd0';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.06,y-(by-ay)*.06+(t<.5?7:-7));g.stroke()},i*22);await warPause(330)}
         else{await warTween(130,t=>va.lunge=t*16);tone(190)}
         warFx(230,(g,t)=>{g.globalAlpha=1-t;g.strokeStyle='#fff3c2';g.lineWidth=6*(1-t);g.beginPath();g.arc(vb.x,vb.y-8,14+t*30,-.9+t,1.5+t);g.stroke();g.beginPath();g.arc(vb.x+6,vb.y,10+t*34,2.2+t,4.1+t);g.stroke();g.globalAlpha=1})
         if(va.lunge)warTween(130,t=>va.lunge=16*(1-t)).catch(()=>{})}
       vb.men=Math.max(0,vb.men-n);if(!b.men&&vb.men<=(b.left||0)+1)vb.men=0
-      warWord(vb.x,vb.y,'−'+n.toLocaleString('ko'),b.s?'#ffd76a':'#ff8a72')
+      warWord(vb.x,vb.y,'−'+n.toLocaleString('ko'),(W.land?b.s!==myForce():b.s)?'#ffd76a':'#ff8a72')
       if(vb.men<=0){vb.men=1;warWord(vb.x,vb.y-22,b.boss?'총대장 궤멸!':'궤멸!','#ff5136',true);await warTween(420,t=>vb.fade=1-t+.001);vb.men=0;vb.fade=0;warHead()}
       else await warTween(190,t=>vb.shake=1-t)
       vb.shake=0;warHead()
     }
-    if(kind==='gate'){const [u,p,n]=a,[x,y]=hexXY(p),va=ui.view.get(u);await warTween(150,t=>va.lunge=Math.sin(t*3.14)*14);va.lunge=0;tone(88);warWord(x,y,'성문 −'+n,'#ffcf5c');await warPause(200)}
+    if(kind==='gate'){const [u,p,n,m]=a,[x,y]=hexXY(p),va=ui.view.get(u)||{};await warTween(150,t=>va.lunge=Math.sin(t*3.14)*14);va.lunge=0;tone(88);warWord(x,y,W.land&&W.g[p]==='c'?`내구 −${n} · 병력 −${m}`:'내구 −'+n,'#ffcf5c');await warPause(200)}
     if(kind==='fire')await warPause(130)
-    if(kind==='blast'){const [p]=a,[x,y]=hexXY(p);if(!warSeen({x,y}))$('#warField').scrollTo({left:x*ui.zoom-$('#warField').clientWidth/2,top:y*ui.zoom-$('#warField').clientHeight/2});tone(58);warFx(620,(g,t)=>{const l=g.createRadialGradient(x,y,4,x,y,30+t*105);l.addColorStop(0,'#fffbe0');l.addColorStop(.35,'#ffb52e');l.addColorStop(.75,'#e23d10bb');l.addColorStop(1,'#5a100000');g.globalAlpha=1-t;g.fillStyle=l;g.beginPath();g.ellipse(x,y-6,30+t*105,22+t*82,0,0,7);g.fill();g.globalAlpha=1});$('#warMap').animate([[0,0],[-7,4],[6,-5],[-3,3],[0,0]].map(([m,n])=>({transform:`translate(${m}px,${n}px)`})),{duration:warTime(300)+1});await warPause(300)}
+    if(kind==='blast'){const [p]=a,[x,y]=hexXY(p);if(!warSeen({x,y}))warFocus(x,y);tone(58);warFx(620,(g,t)=>{const l=g.createRadialGradient(x,y,4,x,y,30+t*105);l.addColorStop(0,'#fffbe0');l.addColorStop(.35,'#ffb52e');l.addColorStop(.75,'#e23d10bb');l.addColorStop(1,'#5a100000');g.globalAlpha=1-t;g.fillStyle=l;g.beginPath();g.ellipse(x,y-6,30+t*105,22+t*82,0,0,7);g.fill();g.globalAlpha=1});ui.shaker.animate([[0,0],[-7,4],[6,-5],[-3,3],[0,0]].map(([m,n])=>({transform:`translate(${m}px,${n}px)`})),{duration:warTime(300)+1});await warPause(300)}
     if(kind==='roll'){const [p,q]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);warFx(170,(g,t)=>{const x=ax+(bx-ax)*t,y=ay+(by-ay)*t-8;g.fillStyle='#ff8a1fcc';g.beginPath();g.arc(x,y,25,0,7);g.fill();g.fillStyle='#ffe88a';g.beginPath();g.arc(x+Math.sin(t*20)*4,y,14,0,7);g.fill()});await warPause(165)}
     if(kind==='volley'){const [p,q,k]=a,[ax,ay]=hexXY(p),[bx,by]=hexXY(q);for(let i=0;i<(k==='투석대'?1:6);i++)warFx(360,(g,t)=>{const x=ax+(bx-ax)*t+(i-2)*6,y=ay-50+(by-ay+30)*t-Math.sin(t*3.14)*80;if(k==='투석대'){g.fillStyle='#6d6a63';g.beginPath();g.arc(x,y,11,0,7);g.fill()}else{g.strokeStyle='#fff3cf';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-(bx-ax)*.05,y-(by-ay)*.05+(t<.5?8:-8));g.stroke()}},i*25);await warPause(380)}
+    if(kind==='enter'){const v=ui.view.get(a[0]);if(v){const y0=v.y;await warTween(260,t=>{v.fade=1-t+.001;v.y=y0-t*8});v.men=0}}
     if(kind==='word'){const [p,text]=a,[x,y]=hexXY(p);warWord(x,y,text,'#ffe9a8',true);await warPause(380)}
-    if(kind==='cry'){const [u,name,crit]=a,v=ui.view.get(u);if(!warSeen(v))warLook(u,true);if(wReal(u)&&!ui.auto){const d=document.createElement('div');d.className='warCry '+(u.s?'them':'us')+(crit?' crit':'');d.innerHTML=`<img src="${face(u.id)}" alt=""><b>${name}</b><small>${u.n}</small>`;$('#war').append(d);setTimeout(()=>d.remove(),warTime(850))}else warWord(v.x,v.y,name,'#ffe26a',true);tone(620);await warPause(wReal(u)?620:300)}
+    if(kind==='cry'){const [u,name,crit]=a,v=ui.view.get(u);if(!v)continue;if(!warSeen(v))warLook(u,true);if(wReal(u)&&!ui.auto){const d=document.createElement('div');d.className='warCry '+((W.land?u.s!==myForce():u.s)?'them':'us')+(crit?' crit':'');d.innerHTML=`<img src="${face(u.id)}" alt=""><b>${name}</b><small>${u.n}</small>`;$('#war').append(d);setTimeout(()=>d.remove(),warTime(850))}else warWord(v.x,v.y,name,'#ffe26a',true);tone(620);await warPause(wReal(u)?620:300)}
   }
   alive_(ui);await warPause(60);warSync();warSay()
 }
 const warSay=t=>{$('#warSay').textContent=t||W.log.at(-1)||'부대를 고르고 푸른 칸으로 옮기세요.'}
-const warKeepSave=()=>{state.life.war=W;store()}
+const warKeepSave=()=>{if(!W.land)state.life.war=W;store()}
 // ---------- taking turns ----------
 async function warTurn(){
   const ui=warUI;ui.busy=true;ui.sel=null;ui.mode=null;warCard()
@@ -264,8 +273,8 @@ async function warDuel(a,b){
 }
 // ---------- orders ----------
 function warPick(u,look){
-  const ui=warUI;ui.sel=u;ui.mode=null;ui.info=null;ui.range=u&&u.s===0&&!u.moved&&!u.acted?warReach(u):null
-  ui.targets=u&&!u.acted&&u.s===0?[...wUnits(1).filter(e=>inReach(u,e.pos)||u.arm==='병기'&&artReady(u,1)&&hexFar(u.pos,e.pos)<=3).map(e=>e.pos),...(attackSide()===0?Object.keys(W.gates).map(Number).filter(p=>W.gates[p]>0&&hexFar(p,u.pos)<=Math.min(2,artFar(u,1))):[]),...Object.keys(W.fac).map(Number).filter(p=>workAt(p).k!=='함정'&&workAt(p).s!==0&&hexFar(p,u.pos)===1)]:[]
+  const ui=warUI;ui.sel=u;ui.mode=null;ui.info=null;ui.range=u&&mineU(u)&&!u.moved&&!u.acted?warReach(u):null
+  ui.targets=u&&!u.acted&&mineU(u)?[...wFoes(u).filter(e=>inReach(u,e.pos)||u.arm==='병기'&&artReady(u,1)&&hexFar(u.pos,e.pos)<=3).map(e=>e.pos),...(W.land?landTargets(u):attackSide()===0?Object.keys(W.gates).map(Number).filter(p=>W.gates[p]>0&&hexFar(p,u.pos)<=Math.min(2,artFar(u,1))):[]),...Object.keys(W.fac).map(Number).filter(p=>workAt(p).k!=='함정'&&foeSide(workAt(p).s,u.s)&&hexFar(p,u.pos)===1)]:[]
   if(u&&look&&!warSeen(ui.view.get(u)))warLook(u,true)
   ui.stale=true;warCard()
 }
@@ -274,19 +283,21 @@ function warTap(p){
   const u=wAt(p),s=ui.sel
   if(ui.busy)return
   if(ui.mode){if(ui.spots.includes(p))return warConfirm(p);ui.mode=null;ui.stale=true;return warCard()}
-  if(u&&u.s===0)return warPick(u)
-  if(s&&!s.acted&&ui.targets.includes(p))return u?warAim(u):warRam(p)
+  if(u&&mineU(u)&&!(s&&s!==u&&W.land&&false))return warPick(u)
+  if(s&&!s.acted&&ui.targets.includes(p))return u?warAim(u):W.land&&W.g[p]==='c'?landSiege(s,p):warRam(p)
+  if(W.land&&W.g[p]==='c'&&!(s&&ui.range?.has(p)))return landTown(landTownAt(p))
   if(u){ui.info=u;return warCard()}
   if(s&&ui.range?.has(p)&&!ui.range.get(p).busy&&p!==s.pos)return warGo(s,p)
-  const f=workAt(p);if(f&&(f.k!=='함정'||f.s===0))return warSay(`${f.s?'적':'아군'} ${f.k}${f.max>100?` · 내구 ${Math.max(0,f.hp)} / ${f.max}`:''}${f.wait?' · 내일 완성':''} · ${warWorks[f.k][2]}`)
+  const f=workAt(p);if(f&&(f.k!=='함정'||f.s===(W.land?myForce():0)))return warSay(`${W.land?forceName(f.s):f.s?'적':'아군'} ${f.k}${f.max>100?` · 내구 ${Math.max(0,f.hp)} / ${f.max}`:''}${f.wait?' · 내일 완성':''} · ${warWorks[f.k][2]}`)
+  if(W.land&&s&&!s.acted)return landFar(s,p)
   if(W.g[p]==='g'){ui.info=null;return warSay(W.gates[p]>0?`성문 내구 ${W.gates[p]} / ${W.gateMax}`:'부서진 성문입니다.')}
-  warSay(({'.':'들판',f:'숲 · 방어 +16%, 불이 잘 붙음',h:'언덕 · 방어 +20%',m:'산 · 지나갈 수 없음',r:'강 · 다리로만 건넘',b:'다리 · 방어 −15%',w:'성벽 · 지나갈 수 없음',c:'성안',k:'본성 · 공격군이 차지하면 승리',q:'공격군 본진 · 빼앗기면 기력이 떨어짐'})[W.g[p]])
+  warSay(({'.':'들판',f:'숲 · 방어 +16%, 불이 잘 붙음',h:'언덕 · 방어 +20%',m:'산 · 지나갈 수 없음',r:W.land?'강 · 건너기 느리고 방어 −26%':'강 · 다리로만 건넘',d:'길 · 빠르게 행군',s:'바다 · 지나갈 수 없음',b:'다리 · 방어 −15%',w:'성벽 · 지나갈 수 없음',c:'성안',k:'본성 · 공격군이 차지하면 승리',q:'공격군 본진 · 빼앗기면 기력이 떨어짐'})[W.g[p]])
 }
 async function warDo(work,u,done=true){
   const ui=warUI;ui.busy=true;ui.stale=true;warCard()
-  try{await work();if(done&&u.men){u.acted=u.moved=true}const end=warEnd();if(end)return warOver(end);ui.busy=false;warKeepSave();warHead();if(done){const next=wUnits(0).find(v=>!v.acted);warPick(next||null,true);if(!next)warSay('모든 부대가 움직였습니다. ‘차례 마침’을 누르세요.')}else warPick(u)}catch(e){if(e!=='gone')throw e}
+  try{await work();if(done&&u.men){u.acted=u.moved=true}const end=!W.land&&warEnd();if(end)return warOver(end);if(W.land)landTidy();ui.busy=false;warKeepSave();warHead();if(W.land&&ui.gone)return;if(done){const next=myUnits().find(v=>!v.acted);warPick(next||null,true);if(!next)warSay(W.land?'부대가 모두 움직였습니다. ‘다음 순’을 누르세요.':'모든 부대가 움직였습니다. ‘차례 마침’을 누르세요.')}else warPick(u)}catch(e){if(e!=='gone')throw e}
 }
-function warGo(u,p){const path=warPath(warUI.range,p),from=u.pos;warDo(async()=>{await warPlay(warWalk(u,path));u.moved=true;if(u.trapped){u.acted=true;u.was=undefined}else u.was=from},u,false).then(()=>{if(warUI&&!warUI.busy&&u.acted)warPick(wUnits(0).find(v=>!v.acted)||null)})}
+function warGo(u,p){const path=warPath(warUI.range,p),from=u.pos;warDo(async()=>{await warPlay(warWalk(u,path));u.moved=true;if(W.land&&landArrive(u))return;if(u.trapped){u.acted=true;u.was=undefined}else u.was=from},u,false).then(()=>{if(warUI&&!warUI.busy&&u.acted)warPick(myUnits().find(v=>!v.acted)||null)})}
 const pct=n=>Math.round(n*100)+'%'
 const armLine=u=>`${u.arm} ${aptWord[u.apt]}`
 function warAim(e){
@@ -308,29 +319,30 @@ function warRam(p){
 }
 function warConfirm(p){
   const ui=warUI,u=ui.sel,[kind,name]=ui.mode.split(':'),e=wAt(p),f=workAt(p),where=e?e.n:f?f.k:({f:'숲',h:'언덕',c:'성안',b:'다리'})[W.g[p]]||'들판'
-  const text=kind==='plot'?`성공률 <b>${pct(plotOdds(u,e,name))}</b> · 기력 ${plotCost(u,name)}`:`자재 ${warWorks[name][0]} (남은 ${W.stock[0]})${name==='화구'?` · ${hexDirs[dirTo(u.pos,p)][0]}쪽으로 구릅니다`:''}`
+  const text=kind==='plot'?`성공률 <b>${pct(plotOdds(u,e,name))}</b> · 기력 ${plotCost(u,name)}`:`자재 ${warWorks[name][0]} (남은 ${stockOf(u.s)})${name==='화구'?` · ${hexDirs[dirTo(u.pos,p)][0]}쪽으로 구릅니다`:''}`
   $('#warCard').innerHTML=`<div class="warFace"><div><b>${name}</b> → ${where}<small>${kind==='plot'?warPlots[name][2]:warWorks[name][2]}</small><small>${text}</small></div></div><div class="warKeys"><button id="wHit" class="on">${kind==='plot'?'쓴다':'짓는다'}</button><button id="wNo">취소</button></div>`
   $('#wHit').onclick=()=>{ui.mode=null;warDo(()=>warPlay(kind==='plot'?warPlot(u,p,name):warBuild(u,p,name)),u)};$('#wNo').onclick=()=>{ui.mode=null;warPick(u)}
 }
 function warCard(){
   const ui=warUI,box=$('#warCard'),u=ui.info||ui.sel
-  if(!u||ui.busy&&!ui.info){box.innerHTML=ui.busy?`<p class="warWait">${W.side?'적의 차례':'움직이는 중'}…</p>`:'<p class="warWait">부대를 누르면 정보와 명령이 나옵니다.</p>';return}
-  const mine=u.s===0&&u===ui.sel&&!ui.info&&!u.acted,arts=warArms[u.arm].arts.filter((_,i)=>u.apt>i).map(a=>a[0]).join('·')
+  if(!u||ui.busy&&!ui.info){box.innerHTML=ui.busy?`<p class="warWait">${W.land?'천하가 움직이는 중':W.side?'적의 차례':'움직이는 중'}…</p>`:W.land?landIdle():'<p class="warWait">부대를 누르면 정보와 명령이 나옵니다.</p>';return}
+  const mine=mineU(u)&&u===ui.sel&&!ui.info&&!u.acted,arts=warArms[u.arm].arts.filter((_,i)=>u.apt>i).map(a=>a[0]).join('·')
   box.innerHTML=`<div class="warFace"><img src="${wReal(u)?face(u.id):art[20]}" alt=""><div><b>${u.n}</b> ${u.boss?'총대장 · ':''}${armLine(u)} · ${u.f}진${u.aides?.length?`<small>부장 ${u.aides.map(i=>heroes[i].name).join(' · ')}</small>`:''}<small>병력 ${u.men.toLocaleString('ko')} / ${u.max.toLocaleString('ko')} · 기력 ${Math.round(u.mo)}${u.conf?' · 혼란':''}</small><small>무력 ${u.force} · 통솔 ${u.guard} · 지력 ${u.wit} · 전법 ${arts||'없음'}</small></div></div>
-    ${mine?`<div class="warKeys"><button id="wPlot">계략<small>기력</small></button><button id="wBuild">건설<small>자재 ${W.stock[0]}</small></button><button id="wForm" ${u.formed?'disabled':''}>진형<small>${u.f}</small></button>${u.was!==undefined&&u.moved?'<button id="wUndo">이동 취소</button>':''}<button id="wWait">대기<small>기력 +4</small></button></div>`:u.s===0&&u.acted&&!ui.info?'<p class="warWait">이번 차례의 행동을 마쳤습니다.</p>':ui.info?'<div class="warKeys"><button id="wNo">닫기</button></div>':''}`
+    ${mine?`<div class="warKeys"><button id="wPlot">계략<small>기력</small></button><button id="wBuild">건설<small>자재 ${stockOf(u.s)}</small></button><button id="wForm" ${u.formed?'disabled':''}>진형<small>${u.f}</small></button>${u.was!==undefined&&u.moved?'<button id="wUndo">이동 취소</button>':''}<button id="wWait">대기<small>기력 +4</small></button></div>`:mineU(u)&&u.acted&&!ui.info?'<p class="warWait">이번 차례의 행동을 마쳤습니다.</p>':ui.info?'<div class="warKeys"><button id="wNo">닫기</button></div>':''}`
   if(ui.info)$('#wNo').onclick=()=>warPick(ui.sel)
+  if(W.land&&mine)landKeys(box,u)
   if(!mine)return
   if($('#wUndo'))$('#wUndo').onclick=()=>{u.pos=u.was;u.was=undefined;u.moved=false;warSync();warKeepSave();warPick(u)}
   $('#wWait').onclick=()=>warDo(async()=>{u.mo=Math.min(100,Math.max(u.mo,u.mo+4))},u)
   $('#wForm').onclick=()=>{box.innerHTML=`<div class="warForms">${Object.entries(warForms).map(([n,f])=>`<button data-form="${n}" class="${n===u.f?'on':''}"><b>${n}</b><small>${f[3].replace('궁병','노병')}</small></button>`).join('')}</div>`;for(const b of box.querySelectorAll('[data-form]'))b.onclick=()=>{if(b.dataset.form!==u.f){u.f=b.dataset.form;u.formed=true}warPick(u);ui.stale=true}}
-  const every=test=>Array.from({length:WC*WR},(_,p)=>p).filter(test)
+  const every=test=>Array.from({length:WC*WR},(_,p)=>p).filter(p=>hexFar(p,u.pos)<=3&&test(p))
   const menu=(kind,rows)=>{
     box.innerHTML=`<div class="warForms">${rows.map(([n,cost,text,ok])=>`<button data-pick="${n}" ${ok?'':'disabled'}><b>${n}</b> ${cost}<small>${text}</small></button>`).join('')}<button id="wNo"><b>취소</b></button></div>`
     $('#wNo').onclick=()=>warPick(u)
     for(const b of box.querySelectorAll('[data-pick]'))b.onclick=()=>{const n=b.dataset.pick;ui.mode=kind+':'+n;ui.spots=every(p=>kind==='plot'?plotFits(u,p,n):workOk(u,p,n));ui.stale=true;box.innerHTML=`<p class="warWait"><b>${n}</b> · 보랏빛 칸에서 ${kind==='plot'?'대상을':'지을 자리를'} 고르세요. 다른 곳을 누르면 취소됩니다.</p>`}
   }
   $('#wPlot').onclick=()=>menu('plot',Object.entries(warPlots).map(([n,x])=>[n,'기력 '+plotCost(u,n),n==='화계'&&wetSky()?'비나 눈이 와서 화종·화구에만 쓸 수 있습니다':x[2],every(p=>plotFits(u,p,n)).length]))
-  $('#wBuild').onclick=()=>menu('work',Object.entries(warWorks).map(([n,x])=>[n,'자재 '+x[0],W.craft[0]<x[3]?`도시 기술 ${x[3]} 필요 (지금 ${Math.round(W.craft[0])})`:x[2],every(p=>workOk(u,p,n)).length]))
+  $('#wBuild').onclick=()=>menu('work',Object.entries(warWorks).map(([n,x])=>[n,'자재 '+x[0],craftOf(u)<x[3]?`도시 기술 ${x[3]} 필요 (지금 ${Math.round(craftOf(u))})`:x[2],every(p=>workOk(u,p,n)).length]))
 }
 function warOver({win,why}){
   const ours=win===0,ui=warUI,L=state.life,F=W.F;ui.busy=true

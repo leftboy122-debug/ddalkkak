@@ -111,11 +111,11 @@ function lifeMaker(era,add){
   draw()
 }
 // ---------- the main screen ----------
-let lifeMapOpen=false
 function openLife(){
   if(!inLife())return
   state.life.hero=lead;state.view='life'
   delete state.battle
+  if(manOf(lead).out||state.life.view==='land')return openLand()
   viewScreen('life');renderLife()
   store()
   if(!$('#panel').open)nextLifeCard()
@@ -128,22 +128,21 @@ function renderLife(){
   el.innerHTML=`<div class="lifeTop"><button id="lifeMe"><img src="${face(lead)}" alt=""><span><b>${heroes[lead].name}</b><small>${forceDot(f)}${f<0?'':forceName(f)+' '}${s}${f>=0?' · '+lifeRanks[manRank(lead)]:''}</small></span></button>
       <div class="lifeDate"><b>${state.year}년 ${state.month}월</b><small aria-label="행동력 ${me.ap}">행동력 <i>${ap}</i></small></div>
       <div class="lifeGold"><small>금</small><b>${state.gold.toLocaleString('ko')}</b></div>
-      <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>${lifeMapOpen?'도시':'지도'}</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeEdit">${toolIcon('scroll')}<span>에디터</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
-    <div class="lifeStage">${lifeMapOpen?'<div id="lifeAtlas"></div>':`<div class="lifeCity"><img class="lifeSet" src="assets/iso-city.webp" alt="">
+      <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>천하</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeEdit">${toolIcon('scroll')}<span>에디터</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
+    <div class="lifeStage">${`<div class="lifeCity"><img class="lifeSet" src="assets/iso-city.webp" alt="">
       <div class="lifePlate"><b>${townName(t)}</b><span>${forceDot(T.f)}${forceName(T.f)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</span><small>병력 ${T.men.toLocaleString('ko')} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</small></div>
       ${lifeSpots.map(([k,n,d,x,y])=>`<button class="lifeSpot" data-spot="${k}" style="left:${x}%;top:${y}%"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}</div>
     <div class="lifeFoot">${task}<button id="lifeNext" class="primary">다음 달 ›</button></div>`
   $('#lifeMe').onclick=()=>lifeSheet(lead)
-  $('#lifeMap').onclick=()=>{lifeMapOpen=!lifeMapOpen;renderLife()}
+  $('#lifeMap').onclick=()=>openLand(landTowns[herePlace()])
   $('#lifeFolk').onclick=()=>lifeFolk()
   $('#lifePowers').onclick=lifePowers
   $('#lifeMenu').onclick=()=>{gameMenu();const b=document.createElement('button');b.textContent='은퇴하고 전기를 남긴다';b.onclick=lifeRetire;$('#panelBody .saves').append(b)}
   $('#lifeHelp').onclick=lifeHelp
   $('#lifeEdit').onclick=()=>lifeEditor()
   $('#lifeNext').onclick=()=>me.ap>2?notice('다음 달로',`행동력이 ${me.ap} 남았습니다. 쓰지 않은 행동력은 사라집니다.${me.task&&lifeWorks[me.task.kind]?'<br>임무에 모두 쓰고 넘어갈 수도 있습니다.':''}`,me.task&&lifeWorks[me.task.kind]&&inMyTown()?'임무에 쓰고 넘기기':'그냥 넘기기',()=>{if(me.task&&lifeWorks[me.task.kind]&&inMyTown())while(me.ap>0&&me.task)workOnce(me.task.kind);lifeNextMonth()}):lifeNextMonth()
-  if($('#lifeTask'))$('#lifeTask').onclick=()=>lifeWorks[me.task.kind]?lifeHall():lifeDone('맡은 임무',`<p>${me.task.title}</p><p>${{recruit:'주점과 저택가에서 재야 장수를 만나 등용하세요.',battle:'출진령에 응하거나, 태수 이상이면 관청에서 출진하세요.'}[me.task.kind]}</p>`)
-  if(lifeMapOpen)drawLifeMap()
-  else{for(const b of el.querySelectorAll('[data-spot]'))b.onclick=()=>({hall:lifeHall,homes:()=>lifeHomes(),inn:lifeInn,market:lifeMarket,study:()=>lifeTrain('study'),camp:()=>lifeTrain('camp'),home:lifeHome,gate:lifeGate})[b.dataset.spot]()
+  if($('#lifeTask'))$('#lifeTask').onclick=()=>lifeWorks[me.task.kind]?lifeHall():lifeDone('맡은 임무',`<p>${me.task.title}</p><p>${{recruit:'주점과 저택가에서 재야 장수를 만나 등용하세요.',battle:'출진령에 응하거나, 태수 이상이면 관청이나 천하 지도에서 출진하세요.'}[me.task.kind]}</p>`)
+  {for(const b of el.querySelectorAll('[data-spot]'))b.onclick=()=>({hall:lifeHall,homes:()=>lifeHomes(),inn:lifeInn,market:lifeMarket,study:()=>lifeTrain('study'),camp:()=>lifeTrain('camp'),home:lifeHome,gate:lifeGate})[b.dataset.spot]()
     const c=el.querySelector('.lifeStage');c.scrollLeft=(c.scrollWidth-c.clientWidth)/2}
 }
 const inMyTown=()=>myForce()>=0&&hereTown().f===myForce()
@@ -154,7 +153,11 @@ function lifeHint(){
   if(s==='군주')return '관청에서 인사·외교·계략·출진을 명합니다.'
   return '다음 평정에서 임무를 받습니다. 그동안 일하고 배우고 사람을 만나세요.'
 }
-function lifeNextMonth(){passMonth();renderLife();store();lifeDigest()}
+function lifeNextMonth(){
+  landOn();if(landMine().length){toast('지휘하는 부대가 길 위에 있습니다. 지도에서 순을 넘기세요.');return openLand()}
+  while(!landStep()&&!state.life.queue.length);
+  renderLife();store();state.life.land.decade?nextLifeCard():lifeDigest()
+}
 function lifeDigest(){
   const big=state.life.news.filter(n=>n.big),small=state.life.news.filter(n=>!n.big)
   if(!state.life.news.length)return nextLifeCard()
@@ -199,14 +202,23 @@ function nextLifeCard(){
         ['직접 성벽에 선다','성문을 지키며 서른 날을 버티거나 적 총대장을 물리칩니다',()=>lifePlan(F)],
         ['수비대에 맡긴다',`막아 낼 가망 ${Math.round(100-odds*100)}%`,()=>{const lost=maybe(odds);finishFight({...F,led:false},!lost,lost?.6:.35)}]],true)
     },
+    siege(){
+      const {t,f}=q,T=L.towns[t];landOn();const camp=W.units.filter(u=>u.men>0&&u.s===f&&hexFar(u.pos,landTowns[t])<=4)
+      if(T.f!==myForce()||!camp.length||herePlace()!==t)return next()
+      const men=camp.reduce((n,u)=>n+u.men,0),foes=camp.sort((a,b)=>b.men-a.men).flatMap(landCrew),mates=best(menIn(t,myForce()).filter(i=>i!==lead),11),F={from:camp[0].home,to:t,men,ids:mates,foes,foe:f,defend:true,led:true,field:camp.map(u=>u.k)}
+      lifeAsk(`급보 · ${townName(t)} 포위`,sayBox(foes[0]??20,`${forceName(f)} ${men.toLocaleString('ko')}명이 성 아래 진을 쳤다!`)+`<p>아군 ${T.men.toLocaleString('ko')}명 · 함께 싸울 장수 ${mates.length+1}명 · 내구 ${landTough(t)}</p>`,[
+        ['성 앞 전장에서 맞선다','성문을 지키며 한 번에 결판을 냅니다',()=>lifePlan(F)],
+        ['군사를 이끌고 나간다','지도 위에서 적의 부대를 직접 칩니다',()=>lifePlan({from:t,to:t,men:Math.round(T.men*.6),ids:mates.slice(0,8),defend:false,led:true,cmd:commands(t),launch:true}),T.men<1500],
+        ['성벽에 의지해 버틴다','수비를 장수들에게 맡기고 지켜봅니다',next]],true)
+    },
     summon(){
       const {from,to,men,ids}=q
       if(myForce()<0||L.towns[from].f!==myForce()||!canMarch(from,to)||herePlace()!==from)return next()
       const {odds}=clash(from,to,men,[...ids,lead]),lord=forceOf(myForce()).lord,F={from,to,men,ids,foes:best(menIn(to,L.towns[to].f),9),defend:false,led:true}
       lifeAsk('출진령',sayBox(lord,`${lifeEul(townName(to))} 친다. 그대도 앞줄에 서 주겠소?`)+`<p>아군 ${men.toLocaleString('ko')}명 · 적 ${L.towns[to].men.toLocaleString('ko')}명 · 가망 ${Math.round(odds*100)}%</p>`,[
-        ['선봉에 선다','직접 지휘 · 이기면 큰 공적',()=>{L.towns[from].men-=men;lifePlan(F)}],
-        ['참모로 따라간다','결과만 봅니다 · 공적은 절반',()=>{L.towns[from].men-=men;const win=maybe(odds);finishFight({...F,led:false},win,win?.3:.65)}],
-        ['성을 지키겠다고 한다','공적 −10',()=>{L.towns[from].men-=men;autoBattle(from,to,men,ids);addMerit(-10);next()}]],true)
+        ['선봉에 선다','직접 지휘 · 이기면 큰 공적',()=>lifePlan({...F,cmd:false,launch:true})],
+        
+        ['성을 지키겠다고 한다','공적 −10',()=>{landLaunch(myForce(),from,to,men,ids);addMerit(-10);next()}]],true)
     },
     battle(){lifeDone(q.win?'승전':'패전',`<p>${q.win?q.defend?`${townName(q.to)}의 성문은 열리지 않았습니다.`:`${townName(q.to)}의 망루에 깃발이 올랐습니다.`:q.defend?`${lifeEul(townName(q.to))} 잃었습니다.`:'군세를 거두어 돌아왔습니다.'}</p><p class="gain">${q.text}</p>${state.life.news.filter(n=>n.big).slice(-3).map(n=>`<p>${n.text}</p>`).join('')}`,next)},
     captive(){
@@ -318,6 +330,7 @@ function lifeMarch(from){
 function lifeForce(from,to){
   const L=state.life,A=L.towns[from],E=L.towns[to],F=forceOf(A.f),pool=best(menIn(from,A.f).filter(i=>i!==lead),24),here=herePlace()===from
   let part=.7,chosen=new Set(pool.slice(0,8))
+  const ready=!manOf(lead).out&&here
   const men=()=>Math.round(A.men*part),foes=E.f>=0?best(menIn(to,E.f),9):[]
   const draw=()=>{
     const {odds}=clash(from,to,men(),[...chosen,...(here?[lead]:[])]),grain=Math.round(men()/12)
@@ -325,20 +338,17 @@ function lifeForce(from,to){
       <label class="lifeRange">병력 <input id="marchMen" type="range" min="20" max="95" step="5" value="${part*100}"><b>${men().toLocaleString('ko')}명</b></label>
       <p>군량 ${grain.toLocaleString('ko')} / ${Math.round(F.rice).toLocaleString('ko')} · 이길 가망 <b>${Math.round(odds*100)}%</b></p>
       <h4>함께 갈 장수 ${chosen.size}/9</h4><div class="lifeChips">${pool.map(i=>`<button data-man="${i}" class="${chosen.has(i)?'on':''}"><img loading="lazy" src="${face(i)}" alt="">${heroes[i].name}<small>${heroes[i].role}</small></button>`).join('')||'<p>이 도시에 다른 장수가 없습니다.</p>'}</div>
-      <div class="modes"><button id="marchLead" class="on" ${here?'':'disabled'}>직접 지휘</button><button id="marchAuto">맡긴다</button><button id="marchBack">돌아간다</button></div>`)
+      <div class="modes"><button id="marchLead" class="on" ${ready?'':'disabled'}>내가 이끈다</button><button id="marchSend">보내고 지휘한다</button><button id="marchAuto">장수에게 맡긴다</button><button id="marchBack">돌아간다</button></div>`)
     $('#marchMen').onchange=e=>{part=e.target.value/100;draw()}
     for(const b of document.querySelectorAll('.lifeChips [data-man]'))b.onclick=()=>{const i=+b.dataset.man;chosen.has(i)?chosen.delete(i):chosen.size<9&&chosen.add(i);const y=$('#panel').scrollTop;draw();$('#panel').scrollTop=y}
     const go=led=>{
       if(men()<500)return toast('병력이 너무 적습니다.')
       if(!led&&!chosen.size)return toast('이끌 장수를 고르세요.')
       if(F.rice<grain)return toast('군량이 모자랍니다.')
-      if(!spend(2))return
-      F.rice-=grain;const n=men();A.men-=n
-      const B={from,to,men:n,ids:[...chosen],foes,defend:false,led}
-      if(led)return lifePlan(B)
-      const win=maybe(clash(from,to,n,B.ids).odds);finishFight(B,win,win?.3:.65)
+      if(state.life.me.ap<2)return spend(2)
+      lifePlan({from,to,men:men(),ids:[...chosen],foes,defend:false,led:led===1,cmd:!!led,launch:true,grain})
     }
-    $('#marchLead').onclick=()=>go(true);$('#marchAuto').onclick=()=>go(false);$('#marchBack').onclick=()=>lifeMarch(from)
+    $('#marchLead').onclick=()=>go(1);$('#marchSend').onclick=()=>go(2);$('#marchAuto').onclick=()=>go(0);$('#marchBack').onclick=()=>lifeMarch(from)
   }
   draw()
 }
@@ -351,14 +361,15 @@ function lifePlan(F){
   const plans={guard:['굳게 나아간다','아군 방어 +10%'],rush:['선봉을 내보낸다','공격 +7% · 기력 +10 · 앞에서 시작'],fire:['화계로 흔든다','화계 성공률 +20%'],scout:['길을 먼저 살핀다','숨은 함정 제거 · 이동 +1']}
   const men=F.defend?state.life.towns[F.to].men:F.men,count=clamp(Math.floor(men/1300),men>1500?2:1,8)
   const draw=()=>{
-    panel('군의 · 편제',`<p>${townName(F.to)} ${F.defend?'수성':'공략'} · 병력 ${men.toLocaleString('ko')}명 · 부대 ${Math.min(count,Math.max(ids.length,1))}개${ids.length>count?` · 뒤쪽 장수 ${ids.length-count}명은 부장이 됩니다`:''}</p>
+    panel('군의 · 편제',`<p>${townName(F.to)} ${F.launch?F.from===F.to?'앞 출격':'향해 출진':F.defend?'수성':'공략'} · 병력 ${men.toLocaleString('ko')}명 · 부대 ${Math.min(count,Math.max(ids.length,1))}개${ids.length>count?` · 뒤쪽 장수 ${ids.length-count}명은 부장이 됩니다`:''}</p>
       <div class="lifeArms">${ids.map((i,k)=>`<div class="${k>=count?'aide':''}"><img loading="lazy" src="${face(i)}" alt=""><span><b>${heroes[i].name}</b><small>${k?k>=count?'부장':'부대장':'총대장'} · 무 ${st(i,'force')} 통 ${st(i,'guard')} 지 ${st(i,'wit')}</small></span><div>${Object.keys(warArms).map(a=>`<button data-who="${i}" data-arm="${a}" class="${arms[i]===a?'on':''}" aria-pressed="${arms[i]===a}">${a}<b>${aptWord[aptOf(i,a)]}</b></button>`).join('')}</div></div>`).join('')}</div>
       <p><small>창 ▸ 기병 ▸ 극 ▸ 창 순으로 강합니다. 병기는 성문과 시설에 강합니다. 적성 B·A·S에 따라 전법 1·2·3개를 씁니다.</small></p>
       <h4>작전</h4><div class="lifeWorks">${Object.entries(plans).map(([k,[n,d]])=>`<button data-plan="${k}" class="${k===plan?'on':''}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><button class="primary" id="planGo">출전</button>`)
     $('#panel').dataset.locked=1
     for(const b of document.querySelectorAll('[data-arm]'))b.onclick=()=>{arms[b.dataset.who]=b.dataset.arm;const y=$('#panel').scrollTop;draw();$('#panel').scrollTop=y}
     for(const b of document.querySelectorAll('[data-plan]'))b.onclick=()=>{plan=b.dataset.plan;const y=$('#panel').scrollTop;draw();$('#panel').scrollTop=y}
-    $('#planGo').onclick=()=>{delete $('#panel').dataset.locked;openFight({...F,arms},plan)}
+    $('#planGo').onclick=()=>{delete $('#panel').dataset.locked;if(!F.launch)return openFight({...F,arms},plan);if(F.grain!==undefined){if(!spend(2))return;forceOf(myForce()).rice-=F.grain}landDeploy({...F,arms,plan})}
+    if(F.grain!==undefined){const b=document.createElement('button');b.className='plan';b.textContent='그만둔다';b.onclick=()=>{delete $('#panel').dataset.locked;closeAsk()};$('#planGo').after(b)}
   }
   draw()
 }
@@ -531,25 +542,17 @@ function lifePowers(){
   panel('천하의 세력',`<p>${state.year}년 ${state.month}월 · 세력 ${rank.length} · 주인 없는 도시 ${L.towns.filter(t=>t.f<0).length}</p><div class="lifePeople wide">${rank.map(i=>`<button data-man="${forceOf(i).lord}"><img loading="lazy" src="${face(forceOf(i).lord)}" alt=""><span><b>${forceDot(i)}${forceName(i)}${i===myForce()?' (우리)':''}</b><small>도시 ${townsOf(i).length} · 병력 ${forceMen(i).toLocaleString('ko')} · 장수 ${menOf(i).length}</small><small>${townsOf(i).map(townName).join(' ')}</small></span></button>`).join('')}</div>`)
   for(const b of document.querySelectorAll('.lifePeople [data-man]'))b.onclick=()=>lifeSheet(+b.dataset.man,lifePowers)
 }
-// ---------- 지도 ----------
-let lifeZoom=.42
-function drawLifeMap(){
-  const L=state.life,box=$('#lifeAtlas'),at=t=>places[lifeTowns[t].place],here=herePlace(),w=2800*lifeZoom,h=2600*lifeZoom
-  box.innerHTML=`<div class="lifeWorld" style="width:${w}px;height:${h}px"><img src="assets/earth.webp" alt=""><svg viewBox="0 0 2800 2600" aria-hidden="true">${lifeRoads.map(([a,b])=>`<path d="M${at(a).x} ${at(a).y}L${at(b).x} ${at(b).y}"/>`).join('')}</svg>${lifeTowns.map((t,i)=>`<button class="lifeNode s${t.size}${i===here?' here':''}" data-town="${i}" style="left:${at(i).x*lifeZoom}px;top:${at(i).y*lifeZoom}px;--c:${L.towns[i].f<0?'#8b8b85':forceOf(L.towns[i].f).color}" aria-label="${t.name} ${forceName(L.towns[i].f)}"><i></i><b>${t.name}</b></button>`).join('')}</div>
-    <div class="lifeZoom"><button data-z="1.25" aria-label="확대">＋</button><button data-z=".8" aria-label="축소">−</button></div>`
-  for(const b of box.querySelectorAll('[data-town]'))b.onclick=()=>lifeTownCard(+b.dataset.town)
-  for(const b of box.querySelectorAll('[data-z]'))b.onclick=()=>{lifeZoom=clamp(lifeZoom*b.dataset.z,.3,1);drawLifeMap()}
-  const s=box.querySelector('.lifeWorld').parentElement;s.scrollTo(at(here).x*lifeZoom-s.clientWidth/2,at(here).y*lifeZoom-s.clientHeight/2)
-}
+// ---------- 도시로 가는 길 ----------
 function lifeTownCard(t){
   const T=state.life.towns[t],here=t===herePlace(),men=menIn(t),n=here?0:travelCost(t),path=here?[]:routeTo(t)
-  lifeAsk(townName(t),`<p>${forceDot(T.f)}<b>${forceName(T.f)}</b>${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</p><p>병력 ${T.men.toLocaleString('ko')} · 훈련 ${Math.round(T.drill)} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 기술 ${Math.round(T.craft)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</p><p>머무는 장수 ${men.length}명${men.length?': '+men.slice(0,12).map(i=>heroes[i].name).join(' · ')+(men.length>12?' …':''):''}</p>`,[
-    here?['도시로 들어간다','',()=>{lifeMapOpen=false;closeAsk()}]:['이곳으로 간다',`${n?apTag(n):'행동력을 쓰지 않습니다'} · ${path.map(townName).join(' → ')}`,()=>{travel(t);lifeMapOpen=false;closeAsk()},state.life.me.ap<n],
-    ...(commands(t)&&!here?[['이 도시에 출진을 명한다','장수에게 맡겨 이웃을 칩니다',()=>lifeMarch(t)]]:[])])
+  lifeAsk(townName(t),`<p>${forceDot(T.f)}<b>${forceName(T.f)}</b> · 내구 ${landTough(t)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</p><p>병력 ${T.men.toLocaleString('ko')} · 훈련 ${Math.round(T.drill)} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 기술 ${Math.round(T.craft)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</p><p>머무는 장수 ${men.length}명${men.length?': '+men.slice(0,12).map(i=>heroes[i].name).join(' · ')+(men.length>12?' …':''):''}</p>`,[
+    here?['도시로 들어간다','',()=>{state.life.view='city';$('#panel').close();closeWar();openLife()},!!manOf(lead).out]:['이곳으로 간다',`${n?apTag(n):'행동력을 쓰지 않습니다'} · ${path.map(townName).join(' → ')}`,()=>{travel(t);state.life.view='city';$('#panel').close();closeWar();openLife()},state.life.me.ap<n||!!manOf(lead).out],
+    ...(commands(t)?[[here?'출진한다':'이 도시에 출진을 명한다','군사를 이끌고 성문을 나섭니다',()=>lifeMarch(t)]]:[])])
 }
 function lifeGate(){
-  lifeAsk(`${townName(herePlace())} 성문`,`<img class="lifeScene" src="assets/top-wall.webp" alt=""><p>어디로 떠납니까? 먼 도시는 지도에서 고를 수 있습니다.</p>`,[...lifeNear[herePlace()].map(n=>[`${forceDot(state.life.towns[n].f)}${townName(n)}`,`${forceName(state.life.towns[n].f)} · 머무는 장수 ${menIn(n).length}명 · ${travelCost(n)?apTag(travelCost(n)):'행동력을 쓰지 않습니다'}`,()=>{travel(n);closeAsk()},state.life.me.ap<travelCost(n)]),['지도를 편다','',()=>{lifeMapOpen=true;closeAsk()}]])
+  lifeAsk(`${townName(herePlace())} 성문`,`<img class="lifeScene" src="assets/top-wall.webp" alt=""><p>어디로 떠납니까? 먼 도시는 지도에서 고를 수 있습니다.</p>`,[...lifeNear[herePlace()].map(n=>[`${forceDot(state.life.towns[n].f)}${townName(n)}`,`${forceName(state.life.towns[n].f)} · 머무는 장수 ${menIn(n).length}명 · ${travelCost(n)?apTag(travelCost(n)):'행동력을 쓰지 않습니다'}`,()=>{travel(n);closeAsk()},state.life.me.ap<travelCost(n)]),['지도를 편다','천하 지도에서 고릅니다',()=>{$('#panel').close();openLand(landTowns[herePlace()])}]])
 }
+const landTough=t=>`${Math.round(cityHp(t)).toLocaleString('ko')} / ${Math.round(cityMax(t)).toLocaleString('ko')}`
 // ---------- 마무리 ----------
 function lifeEnding(f){
   const mine=f===myForce()&&f>=0
@@ -576,6 +579,7 @@ function lifeHelp(){
   <h4>거병</h4>재야에서 명성 150과 금 600이 있으면 깃발을 들 수 있습니다. 주인 없는 도시라면 곧바로 군주가 되고, 아니면 방랑군의 두령이 됩니다. 친밀도 65 이상으로 같은 도시에 있는 재야의 벗과 의형제가 따라옵니다.
   <h4>사람</h4>친밀도 20부터 대련과 설전, 50부터 특기 전수, 60부터 의형제, 75부터 청혼을 할 수 있습니다. 서로 잘 맞는 사람은 더 빨리 친해집니다.
   <h4>일대일 승부와 설전</h4>상대의 몸짓을 보고 다음 수를 짐작합니다. 지력이 높을수록 몸짓이 정확합니다. 첫 번째 수는 두 번째를, 두 번째는 세 번째를, 세 번째는 첫 번째를 이깁니다. 기세 셋이 모이면 필살을 씁니다.
+  <h4>천하 지도</h4>위쪽 ‘천하’를 누르면 온 나라가 한 장으로 펼쳐집니다. 군사를 내면 부대가 지도 위를 행군하고, 열흘마다 한 번 움직입니다. 자세한 것은 지도의 도움말에 있습니다.
   <h4>전투</h4>출진과 수성은 직접 지휘하거나 맡길 수 있습니다. 육각 전장에서 병기의 전법과 계략, 시설로 싸우며, 도시의 방비는 성문에, 기술은 공격과 건설에, 훈련은 기력에 반영됩니다.
   <h4>에디터</h4>위쪽 ‘에디터’에서 장수·도시·세력·내 자원을 바꾸고 새 장수를 추가할 수 있습니다. ‘편집 전으로’를 누르면 에디터를 열기 전 상태로 돌아갑니다. 바꾼 값은 이 이야기에만 적용됩니다.
   <h4>끝</h4>천하가 통일되면 이야기가 끝나고, 언제든 ‘내 집’에서 은퇴해 평가를 남길 수 있습니다.`)

@@ -178,6 +178,7 @@ function editTown(t){
 }
 // Hand a city over without a battle: the old household moves on, or scatters with its last city.
 function giveTown(t,f){
+  state.life.towns[t].hp=undefined
   const T=state.life.towns[t],old=T.f,people=old>=0?menIn(t,old):[]
   T.f=f;T.gov=null
   if(old>=0){const own=townsOf(old);if(own.length){for(const i of people)if(i!==lead||isLord())manOf(i).c=anyOf(own);if(people.includes(lead))state.seat=lifeTowns[herePlace()].place;appoint(old)}else ruin(old,-1)}

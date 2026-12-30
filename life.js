@@ -11,7 +11,7 @@ const townName=t=>lifeTowns[t].name
 // ---------- people ----------
 const manOf=id=>state.life.men[id]
 const lifeIds=()=>Object.keys(state.life.men).map(Number)
-const menIn=(t,f)=>lifeIds().filter(i=>manOf(i).c===t&&(f===undefined||manOf(i).f===f))
+const menIn=(t,f)=>lifeIds().filter(i=>manOf(i).c===t&&!manOf(i).out&&(f===undefined||manOf(i).f===f))
 const menOf=f=>f<0?[]:lifeIds().filter(i=>manOf(i).f===f)
 const herePlace=()=>manOf(lead).c
 const hereTown=()=>state.life.towns[herePlace()]
@@ -204,6 +204,7 @@ function captive(i,f){
 }
 function ruin(f,by){
   const lord=forceOf(f).lord,left=menOf(f)
+  landDisband(f)
   news(`${heroes[lord].name}의 세력이 무너졌습니다.`,true)
   lifeLog(`${forceName(f)}, ${by>=0?forceName(by)+'에게 ':''}무너지다.`)
   for(const i of left){
@@ -232,7 +233,7 @@ function forceTurn(f){
   F.gold=Math.max(0,F.gold)
   const front=t=>lifeNear[t].some(n=>L.towns[n].f!==f&&!atPeace(f,L.towns[n].f))
   for(const i of menOf(f)){
-    if(i===lead)continue
+    if(i===lead||manOf(i).out)continue
     const t=manOf(i).c,T=L.towns[t];if(T.f!==f)continue
     const wants=[['levy',front(t)?(F.rice>800&&F.gold>150?68-T.men/lifeTowns[t].size/110:0):8],['drill',front(t)?70-T.drill:25-T.drill],['order',78-T.order],['farm',62-T.farm],['trade',64-T.trade],['craft',40-T.craft],['wall',front(t)?55-T.wall:20-T.wall]]
       .map(([k,n])=>[k,n+(st(i,lifeWorks[k][1])-60)*.7+roll(0,14)]).sort((a,b)=>b[1]-a[1])
@@ -245,10 +246,10 @@ function forceTurn(f){
     const bare=own.filter(t=>front(t)&&menIn(t,f).length<2),rich=own.filter(t=>menIn(t,f).length>3||!front(t)&&menIn(t,f).length>1)
     if(bare.length&&rich.length){const i=menIn(anyOf(rich),f).filter(i=>i!==lead&&i!==F.lord)[0];if(i!==undefined)manOf(i).c=anyOf(bare)}
   }
-  for(const t of own)if(!front(t)&&L.towns[t].men>2500){const to=lifeNear[t].filter(n=>L.towns[n].f===f).sort((a,b)=>front(b)-front(a))[0];if(to!==undefined){const n=Math.round((L.towns[t].men-1500)*.5);L.towns[t].men-=n;L.towns[to].men+=n}}
+  for(const t of own)if(!front(t)&&L.towns[t].men>2500){const to=lifeNear[t].filter(n=>L.towns[n].f===f).sort((a,b)=>front(b)-front(a))[0];if(to!==undefined){const n=Math.round((L.towns[t].men-1500)*.5);L.towns[t].men-=n;L.towns[to].men+=n;L.carts?.push({men:n,f,path:landWay(t,to)})}}
   recruitNearby(f)
   appoint(f)
-  if(L.turn<2||F.rice<500||!maybe(.36))return
+  if(L.turn<2||F.rice<500||!maybe(.36)||(L.land?.units||[]).filter(u=>u.s===f&&u.men>0).length>1+own.length)return
   const raids=[]
   for(const from of own){
     const ids=menIn(from,f).filter(i=>i!==lead);if(!ids.length)continue
@@ -260,10 +261,8 @@ function forceTurn(f){
   if(!raids.length)return
   const r=raids.sort((a,b)=>b.ratio-a.ratio)[0],ids=best(menIn(r.from,f).filter(i=>i!==lead),8)
   F.rice-=r.men/12
-  if(r.to===herePlace()&&L.towns[r.to].f===myForce()&&myForce()>=0){L.towns[r.from].men-=r.men;L.queue.push({kind:'defend',from:r.from,to:r.to,men:r.men,ids});return}
-  if(mine&&r.from===herePlace()){L.queue.push({kind:'summon',from:r.from,to:r.to,men:r.men,ids});return}
-  L.towns[r.from].men-=r.men
-  autoBattle(r.from,r.to,r.men,ids)
+  if(mine&&r.from===herePlace()&&!manOf(lead).out){L.queue.push({kind:'summon',from:r.from,to:r.to,men:r.men,ids});return}
+  landLaunch(f,r.from,r.to,r.men,ids)
 }
 function recruitNearby(f){
   const F=forceOf(f)
@@ -284,6 +283,7 @@ function passMonth(){
   // Wanderers wander; the discontented slip away.
   for(const i of lifeIds())if(i!==lead){
     const m=manOf(i)
+    if(m.out)continue
     if(m.f<0&&maybe(.1))m.c=anyOf(lifeNear[m.c])
     else if(m.f>=0&&forceOf(m.f).lord!==i&&(m.l<38&&maybe(.1)||maybe(.0016))){news(`${J(i,'이','가')} ${forceName(m.f)}을 떠났습니다.`);m.f=-1}
     if(m.f>=0&&m.f===myForce()&&isLord())m.l=clamp(m.l+(m.l<60?-.2:0)+(bondOf(i)>50?.6:0),0,100)
@@ -372,6 +372,7 @@ const lifeDefending=()=>sortie==='life'&&!!state.life?.fight?.defend
 function openFight(F,plan){
   state.life.fight=F
   sortie='life';strategy=plan;selected=lifeTowns[F.to].place;worldFoe=null
+  closeWar()
   $('#panel').open&&$('#panel').close()
   state.life.war=newWar(F,plan);warReady(0);warReady(1)
   openWar()
@@ -419,6 +420,7 @@ function lifeResult(win){
 // Both the tactical field and the quick reckoning end here.
 function finishFight(F,win,loss,duel){
   const L=state.life,me=L.me,A=L.towns[F.from],B=L.towns[F.to],f=myForce()
+  if(F.field){landFold(F.field);if(F.defend&&A.f!==F.foe)F.men=0;W=null}
   const cost=F.real?F.real[0]:clamp(loss*.55,.05,.6)
   if(F.defend){
     if(win){B.men=Math.max(300,Math.round(B.men*(1-cost*(F.real?1:.7))));if(A)A.men+=Math.round(F.men*(F.real?1-F.real[1]:.4));news(`${townName(F.to)}${josa(townName(F.to),'을','를')} 지켜 냈습니다.`,true)}

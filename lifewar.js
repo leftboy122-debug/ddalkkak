@@ -1,10 +1,15 @@
 // 군단 전투: the war of 장수제. Troops of thousands on a field of hexagons, thirty days to decide it.
 // The rules live in the first half and never touch the page, so battles can also be fought unseen.
-const WC=11,WR=16,warDays=30
+// The same rules serve two grounds: the field before a city (11 by 16) and the whole country (see lifefield.js).
+let WC=11,WR=16
+const warDays=30
 const hexDirs=[['동',1,0],['남동',0,1],['남서',-1,1],['서',-1,0],['북서',-1,-1],['북동',0,-1]]
 const hx=p=>p%WC,hy=p=>p/WC|0,hp_=(x,y)=>y*WC+x
 function hexStep(p,d){const x=hx(p),y=hy(p),odd=y&1,[,dx,dy]=hexDirs[d],nx=x+(dy?dx+odd:dx),ny=y+dy;return nx<0||nx>=WC||ny<0||ny>=WR?-1:hp_(nx,ny)}
-const hexNear=Array.from({length:WC*WR},(_,p)=>hexDirs.map((_,d)=>hexStep(p,d)).filter(q=>q>=0))
+const grids={}
+let hexNear
+function useGrid(c,r){WC=c;WR=r;hexNear=grids[c]??=Array.from({length:c*r},(_,p)=>hexDirs.map((_,d)=>hexStep(p,d)).filter(q=>q>=0))}
+useGrid(11,16)
 const hexCube=p=>{const y=hy(p),x=hx(p)-(y-(y&1))/2;return [x,y,-x-y]}
 const hexFar=(a,b)=>{const p=hexCube(a),q=hexCube(b);return Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]),Math.abs(p[2]-q[2]))}
 // 진형: 공격, 방어, 이동, 설명
@@ -43,6 +48,13 @@ const wUnits=s=>W.units.filter(u=>u.men>0&&(s===undefined||u.s===s))
 const wAt=p=>W.units.find(u=>u.men>0&&u.pos===p)
 const wBoss=s=>W.units.find(u=>u.s===s&&u.boss)
 const wName=u=>u.n
+// On the country map many houses share the ground, so friend and foe are asked for, never assumed.
+const foeSide=(a,b)=>a!==b&&!(W.land&&atPeace(a,b))
+const wHostile=(a,b)=>foeSide(a.s,b.s)
+const wFoes=u=>W.units.filter(x=>x.men>0&&wHostile(u,x))
+const craftOf=u=>W.land?u.craft:W.craft[u.s]
+const stockOf=s=>W.land?Math.floor((forceOf(s)?.gold||0)/40):W.stock[s]
+const payStock=(s,n)=>{if(W.land)forceOf(s).gold-=n*40;else W.stock[s]-=n}
 const wTotal=s=>wUnits(s).reduce((n,u)=>n+u.men,0)
 const attackSide=()=>W.F.defend?1:0
 const wReal=u=>u.id!==207&&u.id!==20
@@ -86,6 +98,7 @@ function warArmy(s,ids,men,plan,arms={}){
 }
 const uHas=(u,a)=>u.arts?.includes(a)
 function newWar(F,plan){
+  useGrid(11,16)
   const T=state.life.towns,{g,gates}=warMap(F),A=F.band?{drill:50,craft:12}:T[F.from],B=T[F.to]
   const us=[...(F.led?[lead]:[]),...F.ids.filter(i=>i!==lead)],ours=F.defend?B.men:F.men,theirs=F.defend?F.men:B.men
   const units=[...warArmy(0,us,ours,plan,F.arms),...warArmy(1,best(F.foes,12),theirs)],att=F.defend?1:0
@@ -101,17 +114,17 @@ function newWar(F,plan){
   return W
 }
 // ---------- moving ----------
-function warOpen(p,u){const c=W.g[p];return p>=0&&!'mrw'.includes(c)&&(c!=='g'||W.gates[p]<=0||u.s!==attackSide())&&!solidWork(workAt(p))}
-const warStep=(c,u)=>c==='f'?u.arm==='기'||u.arm==='병기'?3:2:c==='h'?2:1
-const warMove=u=>Math.max(2,warArms[u.arm].go)+warForms[u.f][2]+u.go+(u.plan==='scout'?1:0)
+function warOpen(p,u){const c=W.g[p];if(W.land)return p>=0&&!'ms'.includes(c)&&(c!=='c'||state.life.towns[landTownAt(p)].f===u.s)&&!solidWork(workAt(p));return p>=0&&!'mrw'.includes(c)&&(c!=='g'||W.gates[p]<=0||u.s!==attackSide())&&!solidWork(workAt(p))}
+const warStep=(c,u)=>W.land&&c==='d'?.7:c==='r'?3:c==='f'?u.arm==='기'||u.arm==='병기'?3:2:c==='h'?2:1
+const warMove=u=>(Math.max(2,warArms[u.arm].go)+warForms[u.f][2]+u.go+(u.plan==='scout'?1:0))*(W.land?1.4:1)
 // Cost and path to every hex within reach. Enemies nearby stop a march.
 function warReach(u,limit=warMove(u),ghost){
   const out=new Map([[u.pos,{c:0,from:-1}]]),open=[u.pos]
   while(open.length){
     open.sort((a,b)=>out.get(a).c-out.get(b).c);const p=open.shift(),at=out.get(p)
-    if(p!==u.pos&&!ghost&&hexNear[p].some(q=>{const e=wAt(q);return e&&e.s!==u.s}))continue
+    if(p!==u.pos&&!ghost&&hexNear[p].some(q=>{const e=wAt(q);return e&&wHostile(e,u)}))continue
     for(const q of hexNear[p]){
-      const e=wAt(q);if(ghost?W.g[q]==='m'||W.g[q]==='r'||W.g[q]==='w':!warOpen(q,u)||e&&e.s!==u.s)continue
+      const e=wAt(q);if(ghost?W.g[q]==='m'||W.g[q]==='r'||W.g[q]==='w':!warOpen(q,u)||e&&wHostile(e,u))continue
       const c=at.c+warStep(W.g[q],u)+(ghost?(W.g[q]==='g'&&W.gates[q]>0&&u.s===attackSide()?5:0)+(e&&e!==u?2:0)+(solidWork(workAt(q))?3:0):0)
       if(c<=limit&&(!out.has(q)||out.get(q).c>c)){out.set(q,{c,from:p});if(!open.includes(q))open.push(q)}
     }
@@ -126,18 +139,18 @@ const inReach=(u,t,at=u.pos)=>hexFar(at,t)<=warRange(u)
 // 창은 기병에, 기병은 극병에, 극은 창병에 강하다.
 const armBeats={창:'기',기:'극',극:'창'}
 const typeEdge=(a,b)=>armBeats[a]===b?1.22:armBeats[b]===a?.87:1
-const coverAt=p=>({f:1.16,h:1.2,c:1.08,g:1.5,k:1.3,q:1.12,b:.85})[W.g[p]]||1
+const coverAt=p=>({f:1.16,h:1.2,c:1.08,r:.74,g:1.5,k:1.3,q:1.12,b:.85})[W.g[p]]||1
 function warHurt(a,b,mul=1,at=a.pos){
   const near=hexFar(at,b.pos)<=1,pals=near?hexNear[b.pos].filter(p=>{const e=wAt(p);return e&&e!==a&&e.s===a.s}).length:0
-  const atk=(a.force*.5+a.guard*.3+a.lv+a.xa+20)*warForms[a.f][0]*(a.plan==='rush'?1.07:1)*aptPower[a.apt]*(a.arm==='병기'?.62:a.arm==='노'?near?.72:.92:1)*(nearWork(a,'태고대',at)?1.12:1)*(1+W.craft[a.s]/420)
+  const atk=(a.force*.5+a.guard*.3+a.lv+a.xa+20)*warForms[a.f][0]*(a.plan==='rush'?1.07:1)*aptPower[a.apt]*(a.arm==='병기'?.62:a.arm==='노'?near?.72:.92:1)*(nearWork(a,'태고대',at)?1.12:1)*(1+craftOf(a)/420)
   const def=(b.guard*.55+b.force*.2+b.lv+b.xd+20)*warForms[b.f][1]*coverAt(b.pos)*(b.arm==='극'?1.13:b.arm==='병기'?.68:b.arm==='노'?.93:1)*(nearWork(b,'진')?1.15:1)*(b.plan==='guard'?1.1:1)
   return Math.round(a.men**.82*.66*atk/def*(.55+a.mo/111)*typeEdge(a.arm,b.arm)*(1+Math.min(3,pals)*(a.f==='학익'?.18:.09))*(b.conf?1.25:1)*mul)
 }
-const gateHurt=(u,mul=1)=>Math.round(u.men**.82*.42*({창:1,극:1.15,기:.62,노:.42,병기:3})[u.arm]*(1+W.craft[u.s]/200)*(.6+u.mo/125)*warForms[u.f][0]*mul)
+const gateHurt=(u,mul=1)=>Math.round(u.men**.82*.42*({창:1,극:1.15,기:.62,노:.42,병기:3})[u.arm]*(1+craftOf(u)/200)*(.6+u.mo/125)*warForms[u.f][0]*mul)
 const wLog=t=>{W.log.push(t);if(W.log.length>40)W.log.shift()}
 function warWound(b,n,by,morale=0){
   n=Math.min(b.men,Math.max(1,Math.round(n)));b.men-=n;b.mo=clamp(b.mo-morale-2-Math.round(14*n/b.max),0,120)
-  if(b.men<=Math.max(60,b.max*.06)||b.mo<=0){b.left=b.men;b.men=0;wLog(`${b.n} 부대가 무너졌습니다.`);for(const u of wUnits(b.s))u.mo=Math.max(1,u.mo-(b.boss?25:7));if(by){by.mo=Math.min(120,by.mo+9);by.kills=(by.kills||0)+1}for(const u of wUnits(1-b.s))u.mo=Math.min(120,u.mo+3)}
+  if(b.men<=Math.max(60,b.max*.06)||b.mo<=0){b.left=b.men;b.men=0;wLog(`${b.n} 부대가 무너졌습니다.`);for(const u of wUnits(b.s))if(!W.land||hexFar(u.pos,b.pos)<5)u.mo=Math.max(1,u.mo-(b.boss?W.land?12:25:7));if(by){by.mo=Math.min(120,by.mo+9);by.kills=(by.kills||0)+1}for(const u of wFoes(b))if(!W.land||hexFar(u.pos,b.pos)<5)u.mo=Math.min(120,u.mo+3);if(W.land){b.by=by?.s??-1;b.byCmd=!!by?.cmd}}
   return n
 }
 function warEnd(){
@@ -149,7 +162,7 @@ function warEnd(){
   return null
 }
 const mild=()=>Math.random()*.16+.92
-const allied=(a,b)=>wReal(a)&&wReal(b)&&(sameBlood(a.id,b.id)||a.s===0&&(a.id===lead?bondOf(b.id)>=60:b.id===lead&&bondOf(a.id)>=60))
+const allied=(a,b)=>wReal(a)&&wReal(b)&&(sameBlood(a.id,b.id)||a.s===(W.land?myForce():0)&&(a.id===lead?bondOf(b.id)>=60:b.id===lead&&bondOf(a.id)>=60))
 // Every deed returns a list of things to show: [kind, ...].
 function warStrike(a,b,mul=1,noCounter,noHelp){
   const show=[],far=hexFar(a.pos,b.pos),n=warWound(b,warHurt(a,b,mul*mild()),a);show.push(['hit',a,b,n]);a.mo=Math.min(120,a.mo+1)
@@ -180,7 +193,7 @@ function warArt(a,b,i){
   if(!ok){wLog(`${a.n}의 ${name}${josa(name,'이','가')} 빗나갔습니다.`);return [['cry',a,name],['word',b.pos,'빗나감'],...warStrike(a,b,.5,false,true)]}
   const crit=maybe(clamp(.08+(a.force-b.force)/160,.04,.38)),k=mul*(crit?1.3:1),show=[['cry',a,name,crit]]
   if(crit)show.push(['word',a.pos,'회심의 일격!'])
-  const also=list=>{for(const c of list)if(c&&c.men&&c.s!==a.s&&c!==b)show.push(['hit',a,c,warWound(c,warHurt(a,c,k*.8*mild()),a)])}
+  const also=list=>{for(const c of list)if(c&&c.men&&wHostile(c,a)&&c!==b)show.push(['hit',a,c,warWound(c,warHurt(a,c,k*.8*mild()),a)])}
   const line=hexNear[a.pos].filter(p=>hexNear[was].includes(p)).map(wAt),ring=hexNear[a.pos].map(wAt),round=hexNear[was].map(wAt),behind=wAt(d<0?hexStep(was,dirNear(a.pos,was)):hexStep(was,d))
   show.push(...warStrike(a,b,k,i>0||a.arm==='노'))
   if(name==='횡치')also(line);if(name==='선풍')also(ring);if(name==='난사')also(round.slice(0,6));if(name==='관시')also([behind])
@@ -197,7 +210,7 @@ function warArt(a,b,i){
 }
 // ---------- fire ----------
 const wetSky=()=>W.sky==='rain'||W.sky==='snow'
-const canBurn=p=>p>=0&&!'mrwgk'.includes(W.g[p])
+const canBurn=p=>p>=0&&!(W.land?'msrcb':'mrwgk').includes(W.g[p])
 function ignite(p,by,show){
   const f=workAt(p)
   if(f&&(f.k==='화종'||f.k==='화구'))return burst(p,by,show)
@@ -209,7 +222,7 @@ function burst(p,by,show){
   const f=workAt(p);if(!f)return;delete W.fac[p];show.push(['blast',p,f.k])
   const strong=by&&uHas(by,'화공')?1.5:1,scorch=(q,part)=>{const u=wAt(q);if(u)show.push(['hit',null,u,warWound(u,u.men*part*strong,by&&u.s!==by.s?by:null,8)]);const g=workAt(q);if(g&&(g.k==='화종'||g.k==='화구'))burst(q,by,show);else{if(g&&g.k!=='함정'){g.hp-=260;if(g.hp<=0){delete W.fac[q];show.push(['word',q,g.k+' 붕괴'])}}if(!wetSky()&&canBurn(q))W.fires[q]=3}}
   if(f.k==='화종'){for(const q of hexNear[p])scorch(q,.13);if(!wetSky()&&canBurn(p))W.fires[p]=3}
-  else{let q=p;for(let i=0;i<4;i++){const n=hexStep(q,f.d);if(n<0||'mrw'.includes(W.g[n])||W.g[n]==='g'&&W.gates[n]>0)break;show.push(['roll',q,n]);q=n;const hit=wAt(q)||workAt(q);scorch(q,.17);if(hit)break}}
+  else{let q=p;for(let i=0;i<4;i++){const n=hexStep(q,f.d);if(n<0||(W.land?'msc':'mrw').includes(W.g[n])||W.g[n]==='g'&&W.gates[n]>0)break;show.push(['roll',q,n]);q=n;const hit=wAt(q)||workAt(q);scorch(q,.17);if(hit)break}}
 }
 // ---------- plots ----------
 const hasPlotter=u=>uHas(u,'귀모')
@@ -220,7 +233,7 @@ function plotFits(a,p,name){
   if(name==='화계')return d>0&&!(e&&e.s===a.s)&&!W.fires[p]&&(f&&(f.k==='화종'||f.k==='화구')||!wetSky()&&canBurn(p)&&!solidWork(f))
   if(name==='소화')return !!W.fires[p]
   if(name==='격려')return !!e&&e.s===a.s&&e!==a
-  return !!e&&e.s!==a.s&&!(name==='교란'&&e.conf)
+  return !!e&&wHostile(e,a)&&!(name==='교란'&&e.conf)
 }
 function warPlot(a,p,name){
   const b=wAt(p),ok=Math.random()<plotOdds(a,b,name),show=[['cry',a,name]];a.mo-=plotCost(a,name)
@@ -231,21 +244,21 @@ function warPlot(a,p,name){
   if(name==='교란'){b.conf=2;b.mo=Math.max(1,b.mo-5);show.push(['word',p,'혼란'])}
   if(name==='매도'){const n=Math.round(10+a.wit/9);b.mo=Math.max(1,b.mo-n);show.push(['word',p,'기력 −'+n])}
   if(name==='격려'){const n=Math.round(9+a.wit/9);b.mo=Math.min(120,b.mo+n);b.conf=0;show.push(['word',p,'기력 +'+n])}
-  if(name==='위보'){const goal=b.s===attackSide()?hp_(5,15):hp_(5,1),reach=warReach(b,3),q=[...reach].filter(([,x])=>!x.busy).sort((x,y)=>hexFar(x[0],goal)-hexFar(y[0],goal))[0];show.push(['word',p,'위보!']);if(q&&q[0]!==b.pos)show.push(...warWalk(b,warPath(reach,q[0])));b.lost=1}
+  if(name==='위보'){const goal=W.land?landTowns[b.home]:b.s===attackSide()?hp_(5,15):hp_(5,1),reach=warReach(b,3),q=[...reach].filter(([,x])=>!x.busy).sort((x,y)=>hexFar(x[0],goal)-hexFar(y[0],goal))[0];show.push(['word',p,'위보!']);if(q&&q[0]!==b.pos)show.push(...warWalk(b,warPath(reach,q[0])));b.lost=1}
   return show
 }
 // ---------- building ----------
-const workOk=(u,p,k)=>hexFar(u.pos,p)===1&&!wAt(p)&&!workAt(p)&&!W.fires[p]&&'.fhc'.includes(W.g[p])&&W.stock[u.s]>=warWorks[k][0]&&W.craft[u.s]>=warWorks[k][3]
-function warBuild(u,p,k){const hp=Math.round(warWorks[k][1]*(uHas(u,'축성')?1.5:1));W.stock[u.s]-=warWorks[k][0];W.fac[p]={k,s:u.s,hp,max:hp,wait:['화종','화구','함정','토루'].includes(k)||uHas(u,'축성')?0:1,d:dirTo(u.pos,p)};wLog(`${u.n}${josa(u.n,'이','가')} ${k}${josa(k,'을','를')} 놓았습니다.`);return [['word',p,k]]}
-function hitWork(u,p,show,mul=1){const f=workAt(p),n=Math.round(gateHurt(u,mul*mild())*1.15);if(f.k==='화종'||f.k==='화구'){delete W.fac[p];show.push(['word',p,'치웠다']);return}f.hp-=n;show.push(['gate',u,p,n]);if(f.hp<=0){delete W.fac[p];show.push(['word',p,f.k+' 파괴']);W.stock[u.s]++}}
+const workOk=(u,p,k)=>hexFar(u.pos,p)===1&&!wAt(p)&&!workAt(p)&&!W.fires[p]&&(W.land?'.fhd':'.fhc').includes(W.g[p])&&stockOf(u.s)>=warWorks[k][0]&&craftOf(u)>=warWorks[k][3]
+function warBuild(u,p,k){const hp=Math.round(warWorks[k][1]*(uHas(u,'축성')?1.5:1));payStock(u.s,warWorks[k][0]);W.fac[p]={k,s:u.s,hp,max:hp,wait:['화종','화구','함정','토루'].includes(k)||uHas(u,'축성')?0:1,d:dirTo(u.pos,p)};wLog(`${u.n}${josa(u.n,'이','가')} ${k}${josa(k,'을','를')} 놓았습니다.`);return [['word',p,k]]}
+function hitWork(u,p,show,mul=1){const f=workAt(p),n=Math.round(gateHurt(u,mul*mild())*1.15);if(f.k==='화종'||f.k==='화구'){delete W.fac[p];show.push(['word',p,'치웠다']);return}f.hp-=n;show.push(['gate',u,p,n]);if(f.hp<=0){delete W.fac[p];show.push(['word',p,f.k+' 파괴']);payStock(u.s,-1)}}
 // Towers loose their volleys at dawn.
 function workDawn(show){
   for(const [k,f] of Object.entries(W.fac)){
     const p=+k;if(f.wait){f.wait--;continue}
     if(f.k==='진'||f.k==='태고대')for(const u of wUnits(f.s))if(hexFar(u.pos,p)<=2)u.mo=Math.min(100,Math.max(u.mo,u.mo+(f.k==='진'?3:4)))
     const range=f.k==='궁노대'?[1,3]:f.k==='투석대'?[2,3]:null;if(!range)continue
-    const e=wUnits(1-f.s).filter(u=>{const d=hexFar(u.pos,p);return d>=range[0]&&d<=range[1]}).sort((a,b)=>b.men-a.men)[0]
-    if(e)show.push(['volley',p,e.pos,f.k],['hit',null,e,warWound(e,f.k==='궁노대'?110+W.craft[f.s]*1.4+e.men*.02:190+W.craft[f.s]*2+e.men*.035,null,2)])
+    const e=wUnits().filter(u=>foeSide(f.s,u.s)).filter(u=>{const d=hexFar(u.pos,p);return d>=range[0]&&d<=range[1]}).sort((a,b)=>b.men-a.men)[0]
+    if(e)show.push(['volley',p,e.pos,f.k],['hit',null,e,warWound(e,f.k==='궁노대'?110+(W.land?30:W.craft[f.s])*1.4+e.men*.02:190+(W.land?45:W.craft[f.s])*2+e.men*.035,null,2)])
   }
 }
 // Walk along a path; a hidden pit ends it.
@@ -288,6 +301,10 @@ function duelSettle(a,b,aWins){
   wLog(`일기토에서 ${w.n}${josa(w.n,'이','가')} ${l.n}${josa(l.n,'을','를')} 이겼습니다.`)
   return [['word',l.pos,'일기토 패배'],['hit',w,l,warWound(l,l.men*.2,w,28)]]
 }
+// Which tactic pays best against this enemy, weighing neighbours, walls and fire.
+function warBestArt(u,b){
+  return [2,1,0].filter(i=>artReady(u,i)&&!(u.arm==='병기'&&i===0)).map(i=>{const d=dirTo(u.pos,b.pos),[n,c,,mul]=warArms[u.arm].arts[i],near=n==='선풍'?hexNear[u.pos].map(wAt).filter(x=>x&&wHostile(x,u)).length:n==='난사'?1+hexNear[b.pos].map(wAt).filter(x=>x&&wHostile(x,u)).length:1,q=d<0?-1:hexStep(b.pos,d),burn=q>=0&&['돌출','이단첨','돌격','돌진'].includes(n)&&(W.fires[q]||!warOpen(q,b))?.25:0;return [artOdds(u,b,i)*(mul+burn)*(1+(near-1)*.6)-c/70,i]}).sort((a,b)=>b[0]-a[0])[0]
+}
 // ---------- the other commander ----------
 function warThink(u){
   const foes=wUnits(1-u.s),att=u.s===attackSide(),show=[],strong=wTotal(u.s)/Math.max(1,wTotal(1-u.s)),breached=Object.values(W.gates).some(h=>h<=0)
@@ -322,7 +339,7 @@ function warThink(u){
     if(bestMove.work!==undefined){if(workAt(bestMove.work))hitWork(u,bestMove.work,show);return show}
     if(bestMove.e.men){
       // The best blow the regiment can afford: harder ones first, unless spirit must be saved.
-      const pick=[2,1,0].filter(i=>artReady(u,i)&&!(u.arm==='병기'&&i===0)).map(i=>{const b=bestMove.e,d=dirTo(u.pos,b.pos),[n,c,,mul]=warArms[u.arm].arts[i],near=n==='선풍'?hexNear[u.pos].map(wAt).filter(x=>x?.s===1-u.s).length:n==='난사'?1+hexNear[b.pos].map(wAt).filter(x=>x?.s===1-u.s).length:1,q=d<0?-1:hexStep(b.pos,d),burn=q>=0&&['돌출','이단첨','돌격','돌진'].includes(n)&&(W.fires[q]||!warOpen(q,b))?.25:0;return [artOdds(u,b,i)*(mul+burn)*(1+(near-1)*.6)-c/70,i]}).sort((a,b)=>b[0]-a[0])[0]
+      const pick=warBestArt(u,bestMove.e)
       if(pick&&pick[0]>.55&&maybe(u.mo>45?.8:.4))return [...show,...warArt(u,bestMove.e,pick[1])]
       return [...show,...warStrike(u,bestMove.e)]}
     return show
