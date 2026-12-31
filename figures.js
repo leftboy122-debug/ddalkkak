@@ -1,6 +1,7 @@
 const folkModels={200:11,201:24,202:8,203:25,204:19,205:6,206:19,207:20,208:22,209:19}
 // An officer of the player's own making wears someone else's armour.
-const bodyOf=id=>id>=300?(id===300?state?.life?.me.look:state?.life?.extra?.[id]?.look)??0:id
+// Heroes of the player's own making borrow a body; the people of far countries (900 and up) have bodies of their own.
+const bodyOf=id=>id>=300&&(id<900||state?.life?.extra?.[id])?(id===300?state?.life?.me.look:state?.life?.extra?.[id]?.look)??0:id
 function modelId(id){
   id=bodyOf(id)
   return reinforcements[id-firstNewOfficer]?.[5]??folkModels[id]??id

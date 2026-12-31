@@ -58,5 +58,10 @@ const fineCrowd=(()=>{
       free(){for(const l of lots.values()){scene.remove(l.mesh);l.g.dispose();l.tex.dispose();l.mesh.material.dispose();l.mesh.customDepthMaterial?.dispose()}lots.clear()},get triangles(){return all}}
   }
   make.triangles=(model,cell)=>record(model,false,cell,false).tri
+  // A figure turned to stone: one instant of a suit, as plain geometry in the building kit's own terms.
+  make.stone=(model,hex,layer,{scale=1,y=0,frame=0,cell=.045}={})=>{
+    const r=record(model,false,cell,false),n=r.index.length,P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),U=new Float32Array(n*3),c=new T.Color(hex);for(let i=0;i<n;i++){const k=r.index[i],o=(k+r.V*frame*2)*4,q=(k+r.V*(frame*2+1))*4;P.set([r.data[o]*scale,r.data[o+1]*scale+y,r.data[o+2]*scale],i*3);N.set([r.data[q],r.data[q+1],r.data[q+2]],i*3);C.set([c.r,c.g,c.b],i*3);U[i*3+2]=layer}
+    const g=new T.BufferGeometry();for(const [m,a] of [['position',P],['normal',N],['color',C],['uvl',U]])g.setAttribute(m,new T.BufferAttribute(a,3));return g
+  }
   return make
 })()

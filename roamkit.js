@@ -111,11 +111,11 @@ const roamKit=(()=>{
   function lot(){
     const list=[],own={},look=new T.Color,put=(name,x,y,z,ry=0,sx=1,sy=1,sz=1,tint)=>list.push([name,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(0,ry,0)),new T.Vector3(sx,sy,sz)),x,z,tint,[y,ry,sx,sy,sz]])
     // Shapes of this town alone: put them down as often as needed.
-    const define=(name,g,far,skin)=>{own[name]={g,far,skin}}
+    const define=(name,g,far,skin,lo)=>{own[name]={g,far,skin,lo}}
     function raise(group,S=40){
       const kinds={};for(const e of list)(kinds[e[0]]??=[]).push(e)
       const add=(g,n,skin)=>{const m=new T.InstancedMesh(g,skin||material,n);m.castShadow=m.receiveShadow=true;m.count=0;m.visible=false;m.frustumCulled=false;group.add(m);return m},white=[1,1,1]
-      const sets=Object.entries(kinds).map(([name,l])=>{const pair=own[name]?[add(own[name].g,l.length,own[name].skin)]:['','_lo'].map(k=>add(geo[name+k],l.length));if(pair[1])pair[1].castShadow=false;const tinted=l.some(e=>e[4]);if(tinted)for(const m of pair)m.setColorAt(0,look.setRGB(1,1,1));return {l,pair,tinted}})
+      const sets=Object.entries(kinds).map(([name,l])=>{const pair=own[name]?[own[name].g,own[name].lo].filter(Boolean).map(g=>add(g,l.length,own[name].skin)):['','_lo'].map(k=>add(geo[name+k],l.length));if(pair[1])pair[1].castShadow=false;const tinted=l.some(e=>e[4]);if(tinted)for(const m of pair)m.setColorAt(0,look.setRGB(1,1,1));return {l,pair,tinted}})
       block??=stand(true);slab??=stand(false);const spec=e=>own[e[0]]?.far?own[e[0]].far:FAR[e[0]],roofs=list.flatMap(e=>(spec(e)||[]).map(f=>[e,f])),walls=list.filter(e=>SLAB[e[0]]),far=[add(block,Math.max(1,roofs.length)),add(slab,Math.max(1,walls.length))],m4=new T.Matrix4,at=new T.Vector3,qn=new T.Quaternion,sc=new T.Vector3,eu=new T.Euler
       const stamp=(m,i,e,w,h,d,y)=>m.setMatrixAt(i,m4.compose(at.set(e[2],e[5][0]+y*e[5][3],e[3]),qn.setFromEuler(eu.set(0,e[5][1],0)),sc.set(w*e[5][2],h*e[5][3],d*e[5][4])));roofs.forEach(([e,f],i)=>{stamp(far[0],i,e,f[0],f[1],f[2],f[3]);if(f[4])far[0].setColorAt(i,look.setRGB(...f[4]));else if(i===0)far[0].setColorAt(0,look.setRGB(1,1,1))});if(far[0].instanceColor){const a=far[0].instanceColor.array;roofs.forEach(([,f],i)=>{if(!f[4])a.fill(1,i*3,i*3+3)})};walls.forEach((e,i)=>stamp(far[1],i,e,...SLAB[e[0]],0));far[0].count=roofs.length;far[1].count=walls.length;for(const m of far)m.castShadow=false
       let spot=null,away=null
@@ -128,7 +128,7 @@ const roamKit=(()=>{
           pair.forEach((m,k)=>{m.count=n[k];m.visible=n[k]>0;m.instanceMatrix.needsUpdate=true;if(tinted)m.instanceColor.needsUpdate=true})}
         return false
       }
-      return {near,free:()=>{sets.forEach(s=>s.pair.forEach(m=>m.dispose()));far.forEach(m=>m.dispose());for(const o of Object.values(own))o.g.dispose()}}
+      return {near,free:()=>{sets.forEach(s=>s.pair.forEach(m=>m.dispose()));far.forEach(m=>m.dispose());for(const o of Object.values(own)){o.g.dispose();o.lo?.dispose()}}}
     }
     return {put,define,raise}
   }
