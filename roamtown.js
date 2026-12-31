@@ -12,7 +12,7 @@ const roamTown=(()=>{
     return {t,S,A,B,I,sh,n,X,Z,bw:X[0][1]-X[0][0],bh:Z[0][1]-Z[0][0],vs:X.slice(1).map(q=>q[0]-sh),hs:Z.slice(1).map(q=>q[0]-sh)}
   }
   function build(c,tools){
-    const {K,p,blocks,board,yd,st,paint,box,rod,at}=tools,P=plan(c),{t,S,A,B,I,sh,n,X,Z}=P,r=k=>hash(c.i*31+k,k*7),taken=[],cast=[],trees=[],pools=[],posts={},civic=[],fires=[]
+    const {K,p,blocks,board,yd,st,paint,box,rod,at,solidMesh}=tools,P=plan(c),{t,S,A,B,I,sh,n,X,Z}=P,r=k=>hash(c.i*31+k,k*7),taken=[],cast=[],trees=[],pools=[],posts={},civic=[],fires=[]
     let seed=100;const rnd=()=>r(seed++),pick=l=>l[Math.floor(rnd()*l.length)]
     const solid=(x,z,w,d)=>blocks.push([x-w/2,z-d/2,x+w/2,z+d/2]),take=(x0,z0,x1,z1)=>taken.push([x0,z0,x1,z1])
     const free=(x0,z0,x1,z1)=>!taken.some(q=>x0<q[2]&&x1>q[0]&&z0<q[3]&&z1>q[1])
@@ -24,7 +24,9 @@ const roamTown=(()=>{
     const flat=(x0,z0,x1,z1,y=.045,hex=0xa39c8c,layer=roamKit.PAVE)=>{const g=new T.PlaneGeometry(x1-x0,z1-z0).rotateX(-Q);g.translate((x0+x1)/2,y,(z0+z1)/2);p.push(roamKit.wear(paint(g,hex),layer+roamKit.TRI))}
     const house=()=>({kind:t===1?(rnd()<.62?'farm':pick(['houseA','houseC'])):t===2&&rnd()<.25?'farm':pick(['houseA','houseB','houseC']),tint:pick([[1,1,1],[.92,.90,.86],[1.05,1.0,.93],[.86,.90,.95],[1.02,.95,.88]]),s:.96+rnd()*.06})
     // ---- the magistracy, or the palace, closes the avenue to the north
-    const crown=t===5&&n===3,big=t>2,hw=big?16:13,hd=big?9.5:8,last=Z.at(-1),hz=n===1?-S*.55:crown?-(Z[1][0]+10.6):-(last[0]+(n===2?5.4:7.4)+hd/2),hl=roamAbroad.hall(yd,0,hz,0,st,hw,hd,true);K.put(big?'hallGrand':'hall',0,0,hz);fires.push(...hl.fires)
+    const crown=t===5&&n===3,big=t>2,hw=big?16:13,hd=big?9.5:8,last=Z.at(-1),hz=n===1?-S*.55:crown?-(Z[1][0]+10.6):-(last[0]+(n===2?5.4:7.4)+hd/2),hl=roamAbroad.hall(yd,0,hz,0,st,hw,hd,true),kin=roamAbroad.kin(c);
+    // Korean courts are built in their own manner; Han halls are furnished and given their terraces.
+    const own=(name,g,far)=>{const m=solidMesh(g);K.define(name,m.geometry,far||null,m.material)},court=eastPalaces.hall(kin,hw,hd,big,crown,(u,v,w,d)=>solid(u,hz+v,w,d)),pics=court.pics.map(q=>({...q,z:q.z+hz}));if(!kin)K.put(big?'hallGrand':'hall',0,0,hz);own('court',court.geos,kin?[[hw+3,8,hd+3,1],[hw*.8,4.6,hd*.8,8]]:null);K.put('court',0,0,hz);fires.push(...hl.fires)
     const top=hz+hd/2+2.2,zone=crown?[-X[0][1],-I,X[0][1],-Z[1][0]]:[-hw/2-(t>2?11:3.4),hz-hd/2-1.8,hw/2+(t>2?11:3.4),hz+hd/2+(n===1?6:7)];take(...zone)
     board.push({text:c.key?(c.lord?c.key+' 궁궐':c.name+' 회관'):crown?'태극전':t>3?c.name+' 주부':c.name+' 관아',x:0,y:6.12,z:hz+hd/2+.62,w:3.4})
     // ---- streets are kept clear
@@ -88,9 +90,9 @@ const roamTown=(()=>{
     for(const q of cells){const w=used.get(q);if(!w){homes(q);continue}if(w==='farm'){const z=q.z0+(q.sz>0?8.4:0),f=face({...q,z0:z,d:q.z1-z,z:(z+q.z1)/2});WORK.farm(q,f);take(q.x0,z,q.x1,q.z1);continue}const f=face(q);q.drum=w==='drum';WORK[w==='drum'?'belfry':w](q,f);take(q.x0,q.z0,q.x1,q.z1)}
     for(const q of clips)homes(q)
     // ---- the palace precinct
-    if(crown){const w=X[0][1],z0=-Z[1][0],z1=-I,wall=(x0,z,x1,e)=>{const L=Math.hypot(x1-x0,e-z),m=Math.round(L/3),ry=x0===x1?Q:0;for(let i=0;i<m;i++)K.put('redwall',lerp(x0,x1,(i+.5)/m),0,lerp(z,e,(i+.5)/m),ry,L/m/3,1.12,1);solid((x0+x1)/2,(z+e)/2,ry?.6:L,ry?L:.6)}
-      wall(-w,z0,-6.4,z0);wall(6.4,z0,w,z0);wall(-w,z1,w,z1);wall(-w,z1,-w,z0);wall(w,z1,w,z0);K.put('arch',0,0,z0,0);for(const s of [-1,1]){solid(s*2.9,z0,.9,1.4);solid(s*6.3,z0,.9,1.4)}board.push({text:c.key?'왕성':'황성',x:0,y:5.5,z:z0+.36,w:1.6})
-      flat(-w+.4,z1+.4,w-.4,z0-.2,.030,0xb0a997);const pz=hz-hd/2-19.6;K.put('palace',0,0,pz);solid(0,pz-1,25.4,9)
+    if(crown){const w=X[0][1],z0=-Z[1][0],z1=-I,kwall=kin?(own('kwall',eastPalaces.wall(kin),[[3,2.6,.8,0]]),own('kgate',eastPalaces.gate(kin),[[14,4,3,4.6]]),own('kpalace',eastPalaces.palace(kin),[[41,3,25,-.4],[27,8,12,2.7],[20,6,8,10.6]]),'kwall'):'redwall',wall=(x0,z,x1,e)=>{const L=Math.hypot(x1-x0,e-z),m=Math.round(L/3),ry=x0===x1?Q:0;for(let i=0;i<m;i++)K.put(kwall,lerp(x0,x1,(i+.5)/m),0,lerp(z,e,(i+.5)/m),ry,L/m/3,1.12,1);solid((x0+x1)/2,(z+e)/2,ry?.6:L,ry?L:.6)}
+      wall(-w,z0,-6.4,z0);wall(6.4,z0,w,z0);wall(-w,z1,w,z1);wall(-w,z1,-w,z0);wall(w,z1,w,z0);K.put(kin?'kgate':'arch',0,0,z0,0);for(const s of [-1,1]){solid(s*2.9,z0,.9,1.4);solid(s*6.3,z0,.9,1.4)}board.push({text:c.key?'왕성':'황성',x:0,y:kin?4.28:5.5,z:z0+(kin?.60:.36),w:1.6})
+      flat(-w+.4,z1+.4,w-.4,z0-.2,.030,0xb0a997);const pz=hz-hd/2-19.6;K.put(kin?'kpalace':'palace',0,0,pz);if(!kin){own('stand',eastPalaces.stand(),[[8.4,7,8.4,0]]);own('bridge',eastPalaces.bridge(8.6),null);for(const s of [-1,1]){K.put('stand',s*24.9,0,pz-3);K.put('belfry',s*24.9,7.4,pz-3,0,.72,.8,.72);solid(s*24.9,pz-3,8.4,8.4);K.put('bridge',s*17.2,0,pz-3)}}solid(0,pz-1,25.4,9)
       const ext=[[41,25],[35.6,20],[30.4,15.2]];ext.forEach(([a,b],i)=>yd.decks.push({x:0,z:pz,c:1,s:0,w:a,l:b,y:.9*(i+1)}));{const zf=pz+12.5,run=4.9+1.2;for(let i=0;i<16;i++){const k=(i+1)/16;yd.decks.push({x:0,z:zf+1.2-(i+.5)*run/16,c:1,s:0,w:7.2,l:run/16+.02,y:2.7*k})}}
       ext.forEach(([a,b],i)=>{const f=pz+b/2-.12;for(const s of [-1,1]){solid(s*(3.8+(a/2-3.8)/2),f,a/2-3.8,.3);solid(s*(a/2-.12),pz,.3,b)}solid(0,pz-b/2+.12,a,.3)})
       board.push({text:c.key?'왕궁':'황궁',x:0,y:8.36,z:pz+5.5+.58,w:2.6});for(const s of [-1,1]){place('wing',s*(w-5),hz-1,-s*Q,{force:true,tint:[1,.9,.78]});for(const v of [z0-3,hz-hd/2-3.4]){K.put('lion',s*5.4,0,v);solid(s*5.4,v,1.3,1.8)}for(const v of [z0-6,-I+4,-I+22]){K.put('lantern',s*(w-3),0,v);solid(s*(w-3),v,.8,.8)}for(let k=0;k<3;k++)say(s*3.9,z0-1.6-k*3.2,{who:207,look:-s*Q});say(s*5.3,z0+1.6,{who:207,look:0});tree(s*(w-3),z0-3.4,2,1);tree(s*(w-3),-I+12,2,1.1)}}
@@ -104,7 +106,7 @@ const roamTown=(()=>{
     if(t<3)for(let i=0;i<4;i++){const s=i%2?1:-1,z=B+5+(i>>1)*6.5,x=s*(A+.2);if(z>S-7)continue;K.put(['standA','standB','standC'][i%3],x,0,z,-s*Q,.8,.9,.8);solid(x,z,1.4,2.6);say(x+s*1.4,z,{who:[200,208,209,202][i],look:-s*Q,talk:i%2})}
     // Knots of neighbours talking in the street.
     for(let k=0;k<[0,2,4,6,9,12][t];k++){const s=rnd()<.5?1:-1,vert=rnd()<.5,x=vert?s*(A-1.7):s*lerp(A+3,I,rnd()),z=vert?lerp(top+5,S-6,rnd()):(rnd()<.5?1:-1)*(B-1.4);if(vert&&!clear(x,z)||Math.abs(z)<1&&vert)continue;const a=rnd()*6.28,m=rnd()<.4?3:2;for(let i=0;i<m;i++){const e=a+i*6.283/m;say(x+Math.sin(e)*.62,z+Math.cos(e)*.62,{who:pick([200,203,204,205,206,208,209,19]),look:e+Math.PI,talk:i===0||rnd()<.4,small:i===2?.66:0})}}
-    return {posts:{...posts,king:[0,hz+hl.king[1]],hall:[hz,hd]},cast,civic,trees,pools,fires,plan:P,facilities:[...used.values()]}
+    return {posts:{...posts,king:[0,hz+hl.king[1]],hall:[hz,hd]},cast,civic,trees,pools,fires,plan:P,pics,facilities:[...used.values()]}
   }
   // ---------------------------------------------------------------- finding the way through the streets
   const maps=new WeakMap(),STEP=1.5

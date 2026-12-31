@@ -12,6 +12,8 @@ const worldTowns=(()=>{
     const quad=(a,b,c,d,hex,l,k=1,uv)=>{const n=flat(a,b,c),q=tint(hex,k),m=[n,n,n];tri(a,b,c,m,q,l,uv?.[0],uv?.[1],uv?.[2]);tri(a,c,d,m,q,l,uv?.[0],uv?.[2],uv?.[3])}
     const spin=(x,z,ry)=>{const c=cos(ry),n=sin(ry);return (a,b,d)=>[x+a*c+d*n,b,z-a*n+d*c]}
     const o={rnd,quad,spin,TRI,
+      // A patch shaded as part of a curve: four corners, four normals.
+      soft(p,n,hex,l,k=1){const q=tint(hex,k);tri(p[0],p[1],p[2],[n[0],n[1],n[2]],q,l);tri(p[0],p[2],p[3],[n[0],n[2],n[3]],q,l);return o},
       // A block that may narrow toward the top. y is the foot.
       block(x,y,z,w,h,d,hex,l=K.BRICK+TRI,{ry=0,top=1,topd=top,k=1,cap}={}){const at=spin(x,z,ry),a=w/2,b=d/2,e=a*top,f=b*topd,A=at(-a,y,b),B=at(a,y,b),D=at(a,y,-b),E=at(-a,y,-b),F=at(-e,y+h,f),G=at(e,y+h,f),H=at(e,y+h,-f),I=at(-e,y+h,-f);quad(A,B,G,F,hex,l,k);quad(B,D,H,G,hex,l,k);quad(D,E,I,H,hex,l,k);quad(E,A,F,I,hex,l,k);quad(F,G,H,I,cap??hex,l,k);return o},
       // Anything turned on a wheel: [radius, height] from the foot up.

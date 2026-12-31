@@ -279,6 +279,7 @@ const roamAbroad=(()=>{
     Object.assign(c,{posts:{...posts,stalls,sale,king:[P.king[0],pz+P.king[1]],hall:[pz,D]},cast,civic,street:P_,facilities:[...used.values()]})
     g.userData.release=()=>{roamLand.setDecks('t'+c.i);roam3D.garden('t'+c.i);raised.free();free_();lit();g.traverse(o=>{if(!o.isInstancedMesh)o.geometry?.dispose()});g.userData.cloth?.()};return g
   }
+  const kin=c=>c.key&&styleOf(c)===styles.korea?(['고구려','백제','신라'].includes(c.key)?c.key:'백제'):null
   const tiled=c=>!!c.key&&styleOf(c).home==='tile'
   const flagOf={}
   function banners(g,c,spots){
@@ -626,5 +627,5 @@ const roamAbroad=(()=>{
     const lay=layTowns;layTowns=function(){if(sea3D.opened)lay()}
   }
   return {leave,bind(a){api=a;sea.v=0;halt();if(hull){hull=null;wake=null}api.root().classList.toggle('sailing',!!a.me.ship)},end(){cold=null;if(hull){api.scene.remove(hull);hull.traverse(o=>o.geometry?.dispose());hull=null}},
-    ship,town,tiled,sites,hall,booth,yard,signs,lights,styles,styleOf,folk,harbourFolk,talk,friendly,portOf,byKey,land,arrive,sail,step,deckAt,nearShip,ashore,board,sight,worldMap,course,halt,link,journey,berth,portKey,get sea(){return sea},get going(){return !!path}}
+    ship,town,tiled,kin,sites,hall,booth,yard,signs,lights,styles,styleOf,folk,harbourFolk,talk,friendly,portOf,byKey,land,arrive,sail,step,deckAt,nearShip,ashore,board,sight,worldMap,course,halt,link,journey,berth,portKey,get sea(){return sea},get going(){return !!path}}
 })()

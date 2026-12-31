@@ -61,9 +61,9 @@ const roam=(()=>{
         const [q,e]=to(s*4.08);ax?solid(q,e,4.8,1.66):solid(q,e,1.66,4.8)}}
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]]){K.put('tower',a*S,0,b*S);solid(a*S,b*S,5.4,5.4)}
     const yd=roamAbroad.yard(),st={...(c.key?roamAbroad.styleOf(c):roamAbroad.styles.han),tile:cap?0x2f5d58:0x3f5560,stone},board=[[0,S+2.52,0],[0,-S-2.52,Math.PI],[S+2.52,0,half],[-S-2.52,0,-half]].map(([x,z,ry])=>({text:c.name,x,y:6.18,z,ry,w:1.7}))
-    const plan=roamTown.build(c,{K,p,blocks,board,yd,st,paint,box,rod,at})
+    const plan=roamTown.build(c,{K,p,blocks,board,yd,st,paint,box,rod,at,solidMesh})
     p.push(...yd.p);blocks.push(...yd.blocks);Object.assign(c,{posts:plan.posts,cast:plan.cast,civic:plan.civic,street:plan.plan,facilities:plan.facilities});roamLand.setDecks('t'+c.i,c.x,c.z,S+20,yd.decks.map(d=>({...d,x:d.x+c.x,z:d.z+c.z,y:d.y+c.y})))
-    const fine=new T.Group();g.add(fine);const unsign=roamAbroad.signs(fine,board),lit=roamAbroad.lights(fine,plan.fires)
+    const fine=new T.Group();g.add(fine);const unsign=roamAbroad.signs(fine,board),lit=roamAbroad.lights(fine,plan.fires),unhang=eastPalaces.hang(fine,plan.pics)
     fine.add(solidMesh(p));const water=plan.pools.map(([x,z,w,d])=>{const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-half),pondMat);m.position.set(x,.26,z);m.receiveShadow=true;fine.add(m);return m})
     roam3D.garden('t'+c.i,plan.trees.map(t=>[t[0]+c.x,t[1]+c.y,t[2]+c.z,...t.slice(3)]))
     const raised=K.raise(g,S);g.userData.near=(x,z,f,yaw)=>{fine.visible=!raised.near(x-c.x,z-c.z,f,yaw)}
@@ -72,7 +72,7 @@ const roam=(()=>{
     const q=cloth.getContext('2d');q.fillStyle=ours?'#2258a8':lord?'#a82a1e':'#8b8371';q.fillRect(0,0,64,112);q.strokeStyle='#e9c76a';q.lineWidth=5;q.strokeRect(3,3,58,106);q.fillStyle='#fff3d0';q.font='900 40px serif';q.textAlign='center';q.fillText(lord?lord[0]:'空',32,70)
     const tex=new T.CanvasTexture(cloth);tex.colorSpace=T.SRGBColorSpace;const mat=new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.8});g.userData.flags=[]
     for(const [x,z] of [[6.4,S+2.6],[-6.4,S+2.6],[6.4,-S-2.6],[-6.4,-S-2.6],[S+2.6,6.4],[-S-2.6,6.4]]){const pole=solidMesh([rod(.06,.08,7,0,3.5,0,0x5b351c,7),paint(at(new T.ConeGeometry(.13,.4,8),0,7.2,0),0xd6a43c)]);pole.position.set(x,0,z);const f=new T.Mesh(new T.PlaneGeometry(1.5,2.7,6,1).translate(.8,0,0),mat);f.position.set(x,5.4,z);f.castShadow=true;fine.add(pole,f);g.userData.flags.push(f)}
-    g.position.set(c.x,c.y,c.z);c.solids=blocks;g.userData.reach=S;g.userData.blocks=blocks.map(([a,b,d,e])=>[a+c.x,b+c.z,d+c.x,e+c.z]);g.userData.release=()=>{roamLand.setDecks('t'+c.i);roam3D.garden('t'+c.i);raised.free();unsign();lit();g.traverse(o=>{if(!o.isInstancedMesh)o.geometry?.dispose()});tex.dispose();mat.dispose()}
+    g.position.set(c.x,c.y,c.z);c.solids=blocks;g.userData.reach=S;g.userData.blocks=blocks.map(([a,b,d,e])=>[a+c.x,b+c.z,d+c.x,e+c.z]);g.userData.release=()=>{roamLand.setDecks('t'+c.i);roam3D.garden('t'+c.i);raised.free();unsign();unhang();lit();g.traverse(o=>{if(!o.isInstancedMesh)o.geometry?.dispose()});tex.dispose();mat.dispose()}
     return g
   }
   const siteMesh=new Map()
