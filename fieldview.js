@@ -2,6 +2,8 @@
 let landFar_=9.5
 const landKey=()=>'country'+(state.life.keeps||[]).map(k=>k.p).join('.')
 const stageKey=()=>W.land?landKey():'arena'+W.F.to+W.g
+// How far south a city lies, whatever grid is in use.
+const townLat=t=>(landTowns[t]/LC|0)*.866
 const landLoading=on=>{let e=$('#landWait');if(on&&!e){e=document.createElement('div');e.id='landWait';e.textContent='산과 강을 펼치는 중…';$('#landView')?.append(e)}else if(!on)e?.remove()}
 async function openStage(ui){
   if(field3D.broken)return false
@@ -10,7 +12,7 @@ async function openStage(ui){
   else{
     // The arena borrows the same markup: a view, an overlay and hands.
     const at=p=>{const [x,y]=hexXY(p);return [field3D.vx(x),field3D.vz(y)]},wet=[...W.g].flatMap((c,p)=>'rb'.includes(c)?[p]:[]),line=wet.length?[[-11,at(wet[0])[1]-1.2],[-5,at(wet[0])[1]+.4],...wet.map(at).map(([x,z],i)=>[x,z+Math.sin(i*1.1)*.1]),[16,at(wet[0])[1]-.5],[23,at(wet[0])[1]+1]]:null
-    plan={key:stageKey(),text:W.g,cols:WC,rows:WR,pad:9,rivers:line?[line]:[],roads:Object.keys(W.gates).map(g=>[at(hp_(5,15)),at(hp_(5,12)),[(at(hp_(5,12))[0]+at(+g)[0])/2,at(hp_(5,9))[1]],[at(+g)[0],at(hp_(0,7))[1]],at(+g),[at(+g)[0],at(hp_(0,2))[1]]]),seed:W.F.to*13+40,north:hy(landTowns[W.F.to])<34}
+    plan={key:stageKey(),text:W.g,cols:WC,rows:WR,pad:9,rivers:line?[line]:[],roads:Object.keys(W.gates).map(g=>[at(hp_(5,15)),at(hp_(5,12)),[(at(hp_(5,12))[0]+at(+g)[0])/2,at(hp_(5,9))[1]],[at(+g)[0],at(hp_(0,7))[1]],at(+g),[at(+g)[0],at(hp_(0,2))[1]]]),seed:W.F.to*13+40,north:townLat(W.F.to)<30,lat:townLat(W.F.to)}
     const old=$('#warField'),view=document.createElement('div');view.id='landView';view.innerHTML='<canvas id="landCanvas"></canvas>';old.replaceWith(view);$('#war').classList.add('ink');ui.cam=true;ui.flat=false;ui.shaker=view;landHands($('#landCanvas'));landLoading(true)
   }
   await new Promise(r=>setTimeout(r,30));if(ui.gone)throw 'gone'
@@ -113,6 +115,15 @@ function cityPlates(g,w,h){
     if(far>34){g.fillStyle=color;g.fillRect(x-4,y-2,8,8);g.strokeStyle='#fffc';g.lineWidth=1;g.strokeRect(x-4,y-2,8,8);if(lifeTowns[t].size>1||here){g.font='700 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#10161ad0';g.strokeText(name,x,y-9);g.fillStyle=here?'#ffe26a':'#fff';g.fillText(name,x,y-9)}return}
     g.save();g.translate(x-37*k,y-30*k);g.scale(k,k);g.fillStyle='#1a242bea';g.beginPath();g.roundRect(0,0,74,31,3);g.fill();g.strokeStyle=here?'#ffd866':'#93a7ae';g.lineWidth=here?2:1.200;g.stroke();g.fillStyle=color;g.fillRect(1.500,1.500,5,28);g.textBaseline='middle';g.textAlign='left';g.fillStyle=here?'#ffe28a':'#fff';g.font='700 13px "Malgun Gothic",sans-serif';g.fillText(name,11,9);g.textAlign='right';g.font='700 13px Georgia,serif';g.fillStyle='#fff';g.fillText(T.men,70,21);g.fillStyle='#0b1013';g.fillRect(11,27,59,2.800);g.fillStyle=part>.35?'#74c6e6':'#ee5a3c';g.fillRect(11,27,59*part,2.800);g.restore()})
 }
+// Petals, leaves or flakes on the air, when the eye is low enough to feel them.
+function stageAir(g,now,w,h){
+  const l=field3D.lens;if(l.far>17)return;const z=W.land?l.z:townLat(W.F?.to??0),s=seasonOf(state.month);if(s==='겨울'&&z>44||s==='가을'&&z>50)return
+  const cold=s==='겨울',a=clamp((17-l.far)/6,0,1);g.globalAlpha=a*(cold?.8:.9);for(const [x,y,k,r] of seasonPictures.drift(s,now,Math.round((cold?70:20)*Math.min(1.4,w*h/520000+.35)),w,h)){if(cold){g.fillStyle='#fff';g.beginPath();g.arc(x,y,1.1+k*.8,0,7);g.fill();continue}g.save();g.translate(x,y);g.rotate(r);g.scale(1,.35+.6*Math.abs(Math.sin(r*1.3)));g.fillStyle=s==='봄'?'#ffcfd9':['#d2752a','#dba63c','#a9482a'][Math.round(k*20)%3];g.beginPath();g.ellipse(0,0,(s==='봄'?3.3:4.2)*k,(s==='봄'?2.200:2.6)*k,0,0,7);g.fill();g.restore()}g.globalAlpha=1
+}
+// The painted maps wear the season as a wash, white from the north.
+function seasonWash(g,x,y,w,h,y0,tall){
+  const m=state.month,s=seasonOf(m);g.save();if(s==='겨울'){const L=[.30,.52,.68][m===2?0:m===12?1:2],k=g.createLinearGradient(0,y0,0,y0+tall*(L+.12));k.addColorStop(0,'rgba(240,245,252,.66)');k.addColorStop(.62,'rgba(236,242,250,.46)');k.addColorStop(1,'rgba(236,242,250,0)');g.fillStyle=k}else g.fillStyle=s==='봄'?'rgba(206,232,120,.10)':s==='여름'?'rgba(40,120,30,.16)':'rgba(214,132,30,.24)';g.fillRect(x,y,w,h);g.restore()
+}
 // ---------- a frame ----------
 let markKey=''
 function stageMarks(ui){
@@ -135,6 +146,7 @@ function stageDraw(now){
   const q=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
   const g=cv.getContext('2d');g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,w,h)
   if(wetSky()){g.strokeStyle=W.sky==='rain'?'#dbe9ff66':'#ffffffb8';g.lineWidth=W.sky==='rain'?1.1:2.3;for(let i=0;i<90;i++){const x=(i*197+now*(W.sky==='rain'?.12:.03))%w,y=(i*331+now*(W.sky==='rain'?.95:.07))%h;g.beginPath();g.moveTo(x,y);g.lineTo(x-(W.sky==='rain'?3:0),y+(W.sky==='rain'?14:1));g.stroke()}}
+  else stageAir(g,now,w,h)
   if(W.land&&ui.sel&&!ui.busy&&landTowns[ui.sel.goal]!==undefined){const d=landDist(landTowns[ui.sel.goal]);let p=ui.sel.pos,n=0;g.setLineDash([9,8]);g.lineDashOffset=-now/45;g.strokeStyle='#ffe07acc';g.lineWidth=2.5;g.beginPath();let [x,y]=field3D.toScreen(...hexXY(p),.05);g.moveTo(x,y);while(d[p]>0&&n++<60){let best=p;for(const q_ of hexNear[p])if(d[q_]<d[best])best=q_;if(best===p)break;p=best;[x,y]=field3D.toScreen(...hexXY(p),.05);g.lineTo(x,y)}g.stroke();g.setLineDash([])}
   if(W.land){cityPlates(g,w,h);if(field3D.lens.far<19)for(const [x,y,t,c] of folkTags){const [a,b_]=field3D.toScreen(x,y,.27);if(a<0||a>w||b_<0||b_>h)continue;g.font='600 11px sans-serif';g.textAlign='center';g.textBaseline='middle';const l=g.measureText(t).width+12;g.fillStyle='#161e24d8';g.fillRect(a-l/2,b_-8,l,16);g.fillStyle=c;g.fillRect(a-l/2,b_-8,3,16);g.fillStyle='#f4ead0';g.fillText(t,a+1,b_)}}
   else gatePlates(g)

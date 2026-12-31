@@ -260,6 +260,7 @@ function landDraw(now){
     if(!have&&fresh>=2){const x=i*CHUNK,y=j*CHUNK,t=warTop-48;g.save();g.beginPath();g.rect(x,y,CHUNK,CHUNK);g.clip();g.drawImage(ui.img.earthMap,0,t,5600,5200);g.restore();ui.stale=true;continue}
     if(!have)fresh++;g.drawImage(landPiece(i,j,half),i*CHUNK,j*CHUNK,CHUNK+.6,CHUNK+.6)
   }
+  seasonWash(g,x0,y0,x1-x0,y1-y0,0,landTall)
   const mark=(p,color,m=.94)=>{hexPath(g,...hexXY(p),m);g.fillStyle=color;g.fill()},ring=(p,color,l=3)=>{hexPath(g,...hexXY(p),.93);g.strokeStyle=color;g.lineWidth=l;g.stroke()}
   if(ui.mode?.startsWith('home:'))for(const p of ui.spots||[]){mark(p,'#b45cff55');ring(p,'#d59bff')}
   if(ui.sel&&!ui.busy){
@@ -283,7 +284,7 @@ function landDraw(now){
 }
 function landMiniDraw(x0,y0,x1,y1){
   if(!$('#landMini'))return
-  const m=$('#landMini'),g=m.getContext('2d'),sx=m.width/landWide,sy=m.height/landTall;g.drawImage(warUI.img.earthMap,0,0,m.width,m.height)
+  const m=$('#landMini'),g=m.getContext('2d'),sx=m.width/landWide,sy=m.height/landTall;g.drawImage(warUI.img.earthMap,0,0,m.width,m.height);seasonWash(g,0,0,m.width,m.height,0,m.height)
   landTowns.forEach((p,t)=>{const [x,y]=hexXY(p),T=state.life.towns[t];g.fillStyle=T.f<0?'#ccc':forceOf(T.f).color;g.fillRect(x*sx-2.5,y*sy-2.5,5,5);g.strokeStyle='#fff9';g.lineWidth=.6;g.strokeRect(x*sx-2.5,y*sy-2.5,5,5)})
   for(const u of W.units){const [x,y]=hexXY(u.pos);g.fillStyle=mineU(u)?'#ffe95e':'#fff';g.beginPath();g.arc(x*sx,y*sy,mineU(u)?2.6:1.5,0,7);g.fill()}
   g.strokeStyle='#ffe95e';g.lineWidth=1.5;g.strokeRect(x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy)
