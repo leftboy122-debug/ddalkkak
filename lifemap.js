@@ -75,7 +75,7 @@ function landZoom(k,cx,cy){
 function landHands(el){
   const pts=new Map();let moved=0,gap=0
   const spot=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,spot(e));if(pts.size===1)moved=0;else{moved=99;const [a,b]=[...pts.values()];gap=Math.hypot(a[0]-b[0],a[1]-b[1])}}
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(e.isPrimary)pts.clear();pts.set(e.pointerId,spot(e));if(pts.size===1)moved=0;else{moved=99;const [a,b]=[...pts.values()];gap=Math.hypot(a[0]-b[0],a[1]-b[1])}}
   el.onpointermove=e=>{
     const was=pts.get(e.pointerId);if(!was)return;const now=spot(e),dx=now[0]-was[0],dy=now[1]-was[1];pts.set(e.pointerId,now)
     if(pts.size===2){const [a,b]=[...pts.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)landZoom(g/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=g}

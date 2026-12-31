@@ -588,7 +588,7 @@ const roamAbroad=(()=>{
       foot.querySelector('.jump').onclick=()=>{shut();journey(t)};const a=foot.querySelector('.go');if(a)a.onclick=()=>{shut();if(!course(h,t.name))api.toast('물길이 이어지지 않습니다. 먼 길 떠나기를 이용하세요')}}
     // Drag, pinch, wheel; a press that stays put picks a town.
     const touch=new Map();let gap=0,moved=0
-    c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);touch.set(ev.pointerId,[ev.clientX,ev.clientY]);if(touch.size===1)moved=0;else moved=99;gap=0;find.blur();hits.hidden=true}
+    c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);if(ev.isPrimary)touch.clear();touch.set(ev.pointerId,[ev.clientX,ev.clientY]);if(touch.size===1)moved=0;else moved=99;gap=0;find.blur();hits.hidden=true}
     c.onpointermove=ev=>{const p=touch.get(ev.pointerId);if(!p)return;const a=ev.clientX-p[0],b=ev.clientY-p[1];p[0]=ev.clientX;p[1]=ev.clientY;moved+=Math.abs(a)+Math.abs(b);if(touch.size===1){if(moved>7){view.x-=a/view.s;view.y-=b/view.s;hold();soon()}}else if(touch.size===2){const [m,n]=[...touch.values()],l=Math.hypot(m[0]-n[0],m[1]-n[1]),r=c.getBoundingClientRect();view.x-=a/2/view.s;view.y-=b/2/view.s;if(gap)zoom(l/gap,(m[0]+n[0])/2-r.left,(m[1]+n[1])/2-r.top);gap=l}}
     c.onpointercancel=ev=>{touch.delete(ev.pointerId);gap=0}
     c.onpointerup=ev=>{touch.delete(ev.pointerId);gap=0;if(moved>7||touch.size)return;const r=c.getBoundingClientRect(),X=ev.clientX-r.left,Y=ev.clientY-r.top;let best=null,b=30;for(const o of spots){const [x,y]=spotAt(o.x,o.y),d=Math.hypot(x-X,y-Y);if(d<b){b=d;best=o}}choose(best)}

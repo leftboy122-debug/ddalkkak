@@ -287,7 +287,7 @@ const sea3D=(()=>{
   function bindGestures(c){
     const touch=new Map();let moved=0,gap=0
     c.style.touchAction='none'
-    c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch{};touch.set(e.pointerId,[e.clientX,e.clientY]);moved=touch.size>1?99:0;gap=0}
+    c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch{};if(e.isPrimary)touch.clear();touch.set(e.pointerId,[e.clientX,e.clientY]);moved=touch.size>1?99:0;gap=0}
     c.onpointermove=e=>{
       const p=touch.get(e.pointerId);if(!p)return
       const dx=e.clientX-p[0],dy=e.clientY-p[1];touch.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy)

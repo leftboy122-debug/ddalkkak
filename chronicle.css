@@ -219,6 +219,7 @@ dialog::backdrop{background:#090b0cd1;backdrop-filter:blur(4px)}
 .row small{color:var(--muted);margin-left:5px}
 .row button{width:42px;padding:0;font-size:20px}
 input,select{font-size:16px}
+html{touch-action:pan-x pan-y}
 input[type=number]{background:#111412;text-align:center;width:65px;padding:0;appearance:textfield}
 input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none}
 #summary{padding:14px 0;border-top:1px solid var(--line);margin:14px 0 4px}
