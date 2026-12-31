@@ -126,7 +126,7 @@ const worldStreets=(()=>{
   const markOf={rome:'rome',greek:'rome',egypt:'egypt',axum:'egypt',persia:'persia',desert:'persia',india:'india',tibet:'tibet',steppe:'steppe',maya:'maya',andes:'maya'}
   const trees={rome:null,greek:null,egypt:5,axum:5,persia:5,desert:5,india:0,jungle:5,isles:5,steppe:undefined,tibet:1,maya:5,andes:undefined,britain:0,forest:1,norse:1,taiga:1,prairie:0,africa:5,outback:0,wa:2,ice:undefined}
   const geo=b=>b.geo()
-  return {
+  return {bench,
     has:key=>!!(H[key]||H[kindOf[key]]),
     house(key,st,n,far){const b=bench(n+key.length*31,far),[w,d,h]=(H[key]||H[kindOf[key]])(b,n,st);return [geo(b),w,d,h]},
     wares(key){return (wares[wareOf[key]]||wares.wild).map((f,i)=>{const b=bench(i+5);f(b);const g=geo(b);if(!b.statue)return g;return T.mergeGeometries([g,fineCrowd.stone(38,0xd2cbbc,roamKit.PLASTER+roamKit.TRI,{scale:1.18,y:1.02,frame:1})])})},

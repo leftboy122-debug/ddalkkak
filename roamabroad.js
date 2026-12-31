@@ -93,6 +93,8 @@ const roamAbroad=(()=>{
   function hall(y,x,z,ry,st,w=17,d=11,bare){
     const {box,rod,at,shade,skin}=K,q=[],b=1.05,h=st.roof==='tent'?4.6:5.4,L=st.stone,gold=0xd2a23c,red=0x9a2a20
     for(let i=0;i<3;i++){const e=i*.62,t=b*(1-i/3);q.push(box(w+1.4+e*2,t+.8,d+1+e*2,0,t/2-.4,0,shade(L,1.06-i*.05),0,.03));y.floor(x,z,ry,0,0,w+1.4+e*2,d+1+e*2,t)}
+    const own=!bare&&Object.keys(styles).find(k=>styles[k]===st);if(own&&worldPalaces.has(own)){
+      for(const s of [-1,1])for(const e of [-1,1])y.solid(x,z,ry,s*(w/2+1.3),0,.4,d*.8);q.push(...worldPalaces.hall(own,w,d,(u,v,a,c)=>y.solid(x,z,ry,u,v,a,c)));y.floor(x,z,ry,0,-d/2+1.9,4.4,2.6,b+.34);y.lay(x,z,ry,q);return {king:[0,-d/2+2.5,b+.34],fires:[[-2.9,-d/2+3.4,b+1.1],[2.9,-d/2+3.4,b+1.1]].map(([u,v,e])=>[...y.spot(x,z,ry,u,v),e])}}
     // Sides and back stand solid; the front is open between the columns.
     q.push(box(w,h,.4,0,b+h/2,-d/2+.2,st.wall,0,.02));y.solid(x,z,ry,0,-d/2+.2,w,.5)
     for(const s of [-1,1]){q.push(box(.4,h,d*.62,s*(w/2-.2),b+h/2,-d*.19,st.wall,0,.02));y.solid(x,z,ry,s*(w/2-.2),-d*.19,.5,d*.62)
@@ -220,7 +222,7 @@ const roamAbroad=(()=>{
     rect(-A-.7,-S,A+.7,S);rect(-S,-B-.7,S,B+.7);for(const s of [-1,1]){for(const v of P_.vs)rect(s*v-sh,-S,s*v+sh,S);for(const h of P_.hs)rect(-S,s*h-sh,S,s*h+sh);const e=s*(I+S)/2,w=(S-I)/2;rect(e-w,-S,e+w,S);rect(-S,e-w,S,e+w)}
     // ---- the palace closes the avenue to the north
     const big=!!c.lord||t>2,W=t>4?24:t>3?20:big?17.5:13,D=t>4?14:t>3?12:big?10.5:8.5,last=Z.at(-1),step_=st.roof==='step',pz=step_?Math.min(-B-12-D/2,-S+4+D*1.5+9):n===1?-S*.60:-(last[0]+(n===2?4.6:7.6)+D/2),P=hall(y,0,pz,0,st,W,D),front=pz+D/2;fires.push(...P.fires);take(0,(pz-D/2-1.6+front+7.5)/2,W+7,D+9);if(step_)take(0,pz-D/2-(D+9)/2,W+12,D+11)
-    board.push({text:c.lord?c.key+' 궁궐':c.name+' 회관',x:0,y:6,z:front+.75+(st.roof==='tent'?1.4:0),w:4.6})
+    board.push({text:c.lord?c.key+' 궁궐':c.name+' 회관',x:0,y:worldPalaces.porch(style)?5.2:6,z:front+(worldPalaces.porch(style)?3.05:.75+(style==='steppe'?3.1:0)),w:4.6})
     for(const s of [-1,1]){const q=st.roof==='lotus'||st.roof==='arch'?[box(1.3,.8,1.3,0,.3,0,st.stone),K.skin(4,1,(u,v)=>{const k=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]][Math.round(u*4)],e=lerp(.5,.3,v);return [k[0]*e,.7+7*v,k[1]*e]},()=>shade(st.stone,1.05)),at(K.paint(new T.ConeGeometry(.42,.8,4),0xd2a23c),0,8.1,0,0,Math.PI/4)]:[box(1.5,1,1.5,0,.4,0,st.stone),at(rod(.5,.62,1.3,0,0,0,st.home==='gable'?0xefe8d8:0x9a8a70,12),0,1.5,0),at(K.paint(new T.SphereGeometry(.36,14,10),st.home==='gable'?0xefe8d8:0x9a8a70),0,2.5,0)];for(let k=0;k<(t>3?3:1);k++){const x=s*(A+1.8+k*3.2);if(Math.abs(x)>W/2+4)break;y.lay(x,front+5.2,0,q);y.solid(x,front+5.2,0,0,0,1.6,1.6)}}
     // ---- shops on the crossing
     let shell=null;const posts={};for(const [kind,sx,sz,text] of [['inn',-1,1,'주막'],['shop',-1,-1,'잡화점'],['trade',1,-1,'교역소'],['smith',1,1,'대장간']]){const x=sx*(A+8),z=sz*(B+5.8),ry=sz>0?Math.PI:0;posts[kind]=booth(y,x,z,ry,st,kind);if(fresh){shell??=worldStreets.shop(style,st);y.lay(x,z,ry,[shell.clone()])}take(x,z,9.6,8);board.push({text,x,y:3.42,z:z+(ry?-1:1)*4.35,ry})}

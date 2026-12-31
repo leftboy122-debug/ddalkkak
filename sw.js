@@ -1,4 +1,4 @@
-const version = '19.2'
+const version = '19.3'
 const cacheName = 'dowon-v'+version+'-classic'
 const art = ['army','earth','ferry','fort','keep','valley','camp']
 const assets = ['./','./index.html','./chronicle.css','./stage.css','./assets/standard.svg','./brush.woff2','./sessions.js','./actors.js','./atlas.js','./campaign.js','./chronicle.js','./domain.js','./figures.js','./theatre.js','./game.js','./battle.js','./myeongjo.woff2','./app.webmanifest','./icon.png',...art.map(id=>`./assets/${id}.webp`)]
@@ -22,7 +22,7 @@ for(const name of ['andes','bamboo','blaze','britain','camp','cliff','coast','de
 // 15.0: scenarios and their films. The rendered pictures live in a cache of their own that outlasts updates.
 assets.push('./film.js','./film.css','./talebook.js','./epic.js','./talemore.js','./tales.js','./plates.js')
 // 16.0: 장수제, the life of a single officer.
-assets.push('./lifebook.js','./life.js','./lifebout.js','./lifeui.js','./lifeedit.js','./lifeland.js','./lifewar.js','./lifefield.js','./lifewarui.js','./lifemap.js','./fieldkit.js','./fieldfolk.js','./finefolk.js','./shipwright.js','./seafight.js','./seafolk.js','./pinch.js','./lifewalk.js','./landing.js','./worldtowns.js','./worldstreets.js','./field3d.js','./fieldview.js','./life.css')
+assets.push('./lifebook.js','./life.js','./lifebout.js','./lifeui.js','./lifeedit.js','./lifeland.js','./lifewar.js','./lifefield.js','./lifewarui.js','./lifemap.js','./fieldkit.js','./fieldfolk.js','./finefolk.js','./shipwright.js','./seafight.js','./seafolk.js','./pinch.js','./lifewalk.js','./landing.js','./worldtowns.js','./worldstreets.js','./worldpalaces.js','./field3d.js','./fieldview.js','./life.css')
 const filmCache='chronicle-films-1'
 let fetching=false
 async function keepFilms(list){
