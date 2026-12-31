@@ -15,6 +15,8 @@ const landing=(()=>{
       out.push(q.high>.5&&rough>.05||rough>.17?'m':q.high>.36&&rough>.03||rough>.085?'h':r<wood*.42?'f':'.')}
     const V_=V(),known=k=>V_.known.includes(k);cities=[]
     for(const [k,t] of Object.entries(towns)){if(offChart(t)||!known(k))continue;const x=X(t.lon),z=Z(t.lat);if(x<1||z<1||x>wide-1||z>deep-1)continue;let p=hexAt(x,z);if(out[p]==='s'||cities.some(c=>c.p===p)){let best=1e9;for(let q=0;q<out.length;q++)if(out[q]!=='s'&&!cities.some(c=>c.p===q)){const [a,b]=hexPos(q),d=(a-x)**2+(b-z)**2;if(d<best){best=d;p=q}}if(best>9)continue}out[p]='c';const [a,b]=hexPos(p);cities.push({k,t,p,x:a,z:b})}
+    // Nobody builds against a cliff: level the hexagons round each town.
+    for(const c of cities)for(let q=0;q<out.length;q++)if('mhf'.includes(out[q])){const [a,b]=hexPos(q);if(Math.hypot(a-c.x,b-c.z)<1.3)out[q]='.'}
     // Roads run between neighbouring towns wherever the ground allows.
     text=out.join('');roads=[];for(const c of cities){const near=cities.filter(o=>o!==c).map(o=>[Math.hypot(o.x-c.x,o.z-c.z),o]).sort((a,b)=>a[0]-b[0]).slice(0,2);for(const [,o] of near){if(roads.some(r=>r.a===o&&r.b===c||r.a===c&&r.b===o))continue;const w=hexWay(text,C,c.p,o.p,(a,b)=>b==='s'?1e9:footing(a,b));if(w)roads.push(Object.assign(w.path,{a:c,b:o}))}}
     const road=new Set(roads.flat());text=[...text].map((c,p)=>road.has(p)&&c!=='c'&&c!=='m'?'d':c).join('')
@@ -24,7 +26,7 @@ const landing=(()=>{
   async function raise(at){
     draft(at);const lat=centre.lat,west=((lonAt(0)+25)%360+360)%360,k=DEG/centre.k,plan={key:'landing'+(++serial),text,cols:C,rows:R,pad:3,cities:true,polar:lat>58,north:lat>36,dry:0,tint:await mapPicture(),tintBox:[-west/k,-(76-latAt(0))/DEG,360/k,124/DEG],roads:roads.map(r=>r.map(p=>hexPos(p))),seed:Math.round(centre.lon*3+centre.lat*7)&255}
     let sand=0,all=0;for(let i=0;i<60;i++){const q=sea3D.inner.probe(latAt((.25+h2(i,1)*.5)*deep),lonAt((.25+h2(i,2)*.5)*wide));if(q.shore>0){all++;if(q.r>q.g+6&&q.r>165)sand++}}plan.dry=all&&sand/all>.5?1:0;if(plan.dry){plan.turf=await sandPicture();plan.tintBox=undefined}
-    if(!await field3D.open(box,plan))return false;extra=[];for(const c of cities){const set=c.t.set,m=sea3D.inner.abroad(set);if(!m)continue;m.position.set(c.x,field3D.seat(c.x,c.z)-.01,c.z);m.scale.setScalar(.72);field3D.scene.add(m);extra.push(c.k)}return true
+    await worldTowns.ready().catch(()=>{});if(!await field3D.open(box,plan))return false;extra=[];if(worldTowns.up)for(const c of cities){const m=worldTowns.town(c.t,{raw:true});m.position.set(c.x,field3D.seat(c.x,c.z,.45)+.012,c.z);m.scale.setScalar(c.t.minor?.94:1.16);field3D.scene.add(m);extra.push(c.k)}return true
   }
   // ---------- opening and closing ----------
   let berth=null
@@ -84,7 +86,7 @@ const landing=(()=>{
     }
     if(busyOpen)return;look();const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;const F=field3D,now=ms,t=ms/1000
     F.frame(now,w,h,null,near=>{
-      for(const c of cities){if(!near(c.x,c.z,1.5))continue;const own=homePorts.includes(c.k)||voyageDone().has(c.k),color=own?'#2f5fae':c.t.lord?'#a8331d':'#8a7a4a';if(!extra.includes(c.k))F.put('성'+(c.t.lord||homePorts.includes(c.k)?3:c.t.minor?1:2),c.x,F.land.height(c.x,c.z),c.z,0,1.04,F.paint(color));F.hoist(c.x+.24,F.land.height(c.x,c.z)+.14,c.z+.5,1,(c.t.lord?c.k:c.t.city)[0],color)}
+      for(const c of cities){if(!near(c.x,c.z,1.5))continue;const own=homePorts.includes(c.k)||voyageDone().has(c.k),color=own?'#2f5fae':c.t.lord?'#a8331d':'#8a7a4a';if(!extra.includes(c.k))F.put('성'+(c.t.lord||homePorts.includes(c.k)?3:c.t.minor?1:2),c.x,F.land.height(c.x,c.z),c.z,0,1.04,F.paint(color));F.hoist(c.x+.78,F.land.height(c.x+.78,c.z+.6),c.z+.6,.9,(c.t.lord?c.k:c.t.city)[0],color)}
       // Our own riders, the hero in front.
       const x=X(v.lon),z=Z(v.lat),turn=-v.heading,go=!!course&&!still,crew=[lead,...state.deployed.filter(i=>i!==lead).slice(0,2)];crew.forEach((id,i)=>{const back=i?.2:0,side=i===1?.13:i===2?-.13:0,a=x-Math.cos(v.heading)*back-Math.sin(v.heading)*side,b=z-Math.sin(v.heading)*back+Math.cos(v.heading)*side;F.shade(a,b,.2);F.person(castId(id),a,b,turn,go?'run':'idle',go?t*1.5+i*.3:t*.2+i*.4,{mounted:true,scale:i?1.35:1.6})})
       for(const e of seaFolk.list){const a=X(e.lon),b=Z(e.lat);if(seaFolk.afloat(e)||a<0||b<0||a>wide||b>deep||!near(a,b,.5))continue;walkers(e,a,b,t)}
@@ -93,7 +95,7 @@ const landing=(()=>{
     });
     const q=Math.min(2,devicePixelRatio||1);if(ink.width!==Math.round(w*q)||ink.height!==Math.round(h*q)){ink.width=Math.round(w*q);ink.height=Math.round(h*q)}const g=ink.getContext('2d');g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,w,h)
     if(course){g.setLineDash([9,8]);g.lineDashOffset=-ms/45;g.strokeStyle='#ffe07ae0';g.lineWidth=3;g.beginPath();const at=(x,z)=>F.toScreen(F.wx(x),F.wy(z),.05);let [a,b]=at(X(v.lon),Z(v.lat));g.moveTo(a,b);for(const p of course){[a,b]=at(X(p.lon),Z(p.lat));g.lineTo(a,b)}g.stroke();g.setLineDash([])}
-    for(const c of cities){const [a,b]=F.toScreen(F.wx(c.x),F.wy(c.z),.62);if(a<-60||b<0||a>w+60||b>h+40)continue;const own=homePorts.includes(c.k)||voyageDone().has(c.k),name=c.t.city,sub=c.t.lord?c.k:c.t.goods;g.font='700 13px "Malgun Gothic",sans-serif';const l=Math.max(64,g.measureText(name).width+24);g.fillStyle='#1a242bea';g.beginPath();g.roundRect(a-l/2,b-30,l,31,3);g.fill();g.strokeStyle=own?'#ffd866':'#93a7ae';g.lineWidth=1.3;g.stroke();g.fillStyle=own?'#2f5fae':c.t.lord?'#a8331d':'#8a7a4a';g.fillRect(a-l/2+1.500,b-28.500,5,28);g.textAlign='left';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(name,a-l/2+11,b-21);g.font='600 10px sans-serif';g.fillStyle='#ffe3a0';g.fillText(sub,a-l/2+11,b-8)}
+    for(const c of cities){const [a,b]=F.toScreen(F.wx(c.x),F.wy(c.z-.35),.55);if(a<-60||b<0||a>w+60||b>h+40)continue;const own=homePorts.includes(c.k)||voyageDone().has(c.k),name=c.t.city,sub=c.t.lord?c.k:c.t.goods;g.font='700 13px "Malgun Gothic",sans-serif';const l=Math.max(64,g.measureText(name).width+24);g.fillStyle='#1a242bea';g.beginPath();g.roundRect(a-l/2,b-30,l,31,3);g.fill();g.strokeStyle=own?'#ffd866':'#93a7ae';g.lineWidth=1.3;g.stroke();g.fillStyle=own?'#2f5fae':c.t.lord?'#a8331d':'#8a7a4a';g.fillRect(a-l/2+1.500,b-28.500,5,28);g.textAlign='left';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(name,a-l/2+11,b-21);g.font='600 10px sans-serif';g.fillStyle='#ffe3a0';g.fillText(sub,a-l/2+11,b-8)}
     const [a,b]=F.toScreen(F.wx(X(v.lon)),F.wy(Z(v.lat)),.3);heroPin(g,a,b,lead,heroes[lead].name,.9);seaFolk.label();hud+=dt;if(hud>.25){hud=0;drawVoyageHud();keys();$('#seaPlace').textContent=`${v.lat>=0?'북위':'남위'} ${Math.abs(v.lat).toFixed(0)}° ${v.lon>=0?'동경':'서경'} ${Math.abs(v.lon).toFixed(0)}°`;$('#seaSpeed').textContent=course?'말 달리는 중':'머무는 중'}
   }
   const suits={merchant:[28,30,37],walker:[19,30,23,14,37,39]}
@@ -114,5 +116,7 @@ const landing=(()=>{
   }
   // Told by the chart each time it moves: a keel on the sand opens the country behind the beach.
   let before=null,ticks=0;function watch(){const v=V();if(!v||open)return;if(++ticks%20===0)keys();if(before==='sea'&&v.mode==='land'&&!busyOpen&&!chartView){const rest=course?.at(-1);if(!rest||!route.isSea(rest.lat,rest.lon)){const goal=rest,town=goalTown;course=null;before=v.mode;show().then(ok=>{if(!ok){if(goal)steer(goal,town);return}if(goal){const x=X(goal.lon),z=Z(goal.lat);if(x>0&&z>0&&x<wide&&z<deep){course=to(hexAt(x,z),town);goalTown=course?town:null}else{const dx=x-X(v.lon),dz=z-Z(v.lat),k=Math.min(1,19/Math.hypot(dx,dz));const p=hexAt(X(v.lon)+dx*k,Z(v.lat)+dz*k);if(text[p]!=='s')course=to(p)}}})}}before=v.mode}
-  return {init,show,hide,ashore,depart,zoom,watch,choose,follow(e){const p=hexAt(X(e.lon),Z(e.lat)),w=to(p);if(!w)return false;course=w.length?w:null;goalTown=null;return true},get open(){return open},get text(){return text},get cities(){return cities},hexPos,at:()=>[X(V().lon),Z(V().lat)]}
+  // Go on toward a place that may lie beyond this sheet.
+  function resume(goal,town){const v=V(),x=X(goal.lon),z=Z(goal.lat);let p;if(x>0&&z>0&&x<wide&&z<deep)p=hexAt(x,z);else{const dx=x-X(v.lon),dz=z-Z(v.lat),k=Math.min(1,18/Math.hypot(dx,dz));p=hexAt(clamp(X(v.lon)+dx*k,0,wide-1),clamp(Z(v.lat)+dz*k,0,deep-1));town=null}if(text[p]==='s')return;const w=to(p,town);if(w?.length){course=w;goalTown=town||null}}
+  return {init,show,hide,resume,ashore,depart,zoom,watch,choose,follow(e){const p=hexAt(X(e.lon),Z(e.lat)),w=to(p);if(!w)return false;course=w.length?w:null;goalTown=null;return true},get open(){return open},get text(){return text},get cities(){return cities},hexPos,at:()=>[X(V().lon),Z(V().lat)]}
 })()

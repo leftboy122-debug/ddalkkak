@@ -175,5 +175,5 @@
 #sailOut,#lookNear,#portSail{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bottom) + 12px);min-height:46px;padding:0 16px;color:#ffeec4;background:linear-gradient(#27549c,#122c5e);border:2px solid var(--brass);border-radius:5px;box-shadow:0 4px 12px #0008;font:800 16px var(--serif)}
 #sailOut[hidden],#lookNear[hidden]{display:none}#lookNear{background:linear-gradient(#2f6b4a,#153a27)}
 #portSail{z-index:2;left:auto;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--bottom) + 82px);min-height:50px}
-@media(max-width:700px){#sailOut,#lookNear{bottom:calc(var(--bottom) + 68px)}}
-@media(max-width:700px){.ashore #seaEnter{bottom:calc(var(--bottom) + 128px)}}
+#sailOut,#lookNear{bottom:calc(var(--bottom) + 68px)}
+@media(max-width:700px){#seaEnter{bottom:calc(var(--bottom) + 128px)}}

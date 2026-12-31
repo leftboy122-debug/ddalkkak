@@ -57,12 +57,12 @@ const seaFolk=(()=>{
     if(count(e=>!sea(e))<7){const r=Math.random();add(count(e=>!sea(e)&&bad(e))<2&&r<.3?r<.2?'bandit':'thief':r<.58?'caravan':r<.84?'walker':'patrol')}
   }
   function drop(e){list=list.filter(q=>q!==e);if(chase===e)chase=null;const t=tags.get(e.id);if(t){t.remove();tags.delete(e.id)}if(e.mesh){e.mesh.parent?.remove(e.mesh);e.mesh=null}}
-  let calmAt=0,eye=null
+  let calmAt=0,eye=null,bound=null
   // ---------- drawing ----------
   // Suits for each calling, and whether they ride.
   const suits={기수:[28,1],농부:[19],상인:[30],여인:[23],선비:[14],창:[20],극:[16],기:[20,1],두목:[18,1],칼:[38,0,1],객상:[37],부인:[39]};let beat=0
   function draw(t,dt,n,grow){
-    const I=sea3D.inner;if(!V())return;if(!crowd||at!==I.scene){at=I.scene;crowd=folkCrowd(I.scene,{수레:14},new T.Vector3(-.5,.75,.42).normalize());fine=fineCrowd(I.scene,{cap:34});list.forEach(e=>e.mesh=null);shipwright.ready().then(()=>kitted=true)}
+    const I=sea3D.inner;if(!V())return;if(!crowd||at!==I.scene){at=I.scene;crowd=folkCrowd(I.scene,{수레:14},new T.Vector3(-.5,.75,.42).normalize());fine=fineCrowd(I.scene,{cap:34});list.forEach(e=>e.mesh=null);shipwright.ready().then(()=>kitted=true);worldTowns.ready().then(()=>{if(V()&&sea3D.opened){laid='';layTowns()}}).catch(()=>{})}
     landing.watch();if(!calm())step(dt);crowd.begin(t);fine.begin(++beat%4?0:1);const far=I.view.dist>46,wide=grow
     for(const e of list){
       const K=kinds[e.kind],x=I.local(I.X(e.lon)),z=I.Z(e.lat),fx=Math.cos(e.h),fz=Math.sin(e.h),face=Math.atan2(fx,fz)
@@ -100,10 +100,12 @@ const seaFolk=(()=>{
     busy=true;meeting=e;const box=$('#meet'),K=kinds[e.kind],img=who??(K.bad?art[237]:e.kind==='trader'||e.kind==='caravan'?art[236]:e.kind==='navy'||e.kind==='patrol'?art[20]:e.kind==='fisher'?art[235]:art[201])
     box.className=K.bad?'bad':'';box.innerHTML=`<img src="${img}" alt=""><div><h3>${e.name}</h3><p>${line}</p><div class="meetKeys"></div></div>`;const keys=box.querySelector('.meetKeys');for(const [label,fn,note,off] of options){const b=document.createElement('button');b.innerHTML=`<b>${label}</b>${note?`<small>${note}</small>`:''}`;b.disabled=!!off;b.onclick=fn;keys.append(b)}box.hidden=false
   }
-  function part(e,gone,away=true){$('#meet').hidden=true;meeting=null;busy=false;course=null;chase=null;if(e){e.hunt=0;e.tired=30;e.rest=0;if(gone)drop(e)}if(away)calmAt=V().days+3;V().quiet=0;store();drawVoyageHud()}
+  function part(e,gone,away=true){$('#meet').hidden=true;meeting=null;busy=false;course=null;chase=null;if(e){e.hunt=0;e.tired=30;e.rest=0;if(gone)drop(e)}if(away)calmAt=V().days+3;V().quiet=0;store();drawVoyageHud();
+    // Take up the road that was broken off.
+    const b=bound;bound=null;if(b&&V().food>0&&state.view==='voyage'&&!$('#seaFight')){if(landing.open)landing.resume(b.goal,b.town);else steer(b.goal,b.town)}}
   const room=()=>shipYard[V().rank].hold-Object.values(V().cargo).reduce((s,n)=>s+n,0)
   function contact(e){
-    const v=V();course=null;chase=null;goalTown=null;v.heading=e.h;tone(kinds[e.kind].bad?140:620)
+    const v=V();if(!meeting)bound=chase||!course?.length?null:{goal:{...course.at(-1)},town:goalTown};course=null;chase=null;goalTown=null;v.heading=e.h;tone(kinds[e.kind].bad?140:620)
     if(e.kind==='thief'&&!e.stolen){if(e.hunt>0&&state.gold>60){const n=Math.min(260,Math.round(40+state.gold*.05));state.gold-=n;e.stolen=n;e.hunt=0;e.flee=0;e.tired=0;updateHUD();drawVoyageHud();store();toast(`도적이 금 ${n}을 훔쳐 달아납니다! 이름표를 눌러 쫓으세요!`);const a=e.h;e.lat-=Math.sin(a)*.9;e.lon+=Math.cos(a)*.9;return}return robbers(e)}
     if(e.stolen){const n=e.stolen,more=Math.round(n*.5);state.gold+=n+more;state.fame+=1;updateHUD();return sheet(e,`(먼지투성이로 붙잡혔다) 졌다, 졌어! 돈주머니는 여기 있소. 다른 데서 훔친 것까지 드리리다.`,[['꾸짖고 놓아준다',()=>{state.fame+=1;part(e,true);toast(`금 ${n+more}을 되찾았습니다 · 명성 +2`)},`금 +${n+more} · 명성 +2`],['우리 군사로 거둔다',()=>{state.reserve+=6;part(e,true);toast(`금 ${n+more}을 되찾고 예비병 6명을 얻었습니다`)},`금 +${n+more} · 예비병 +6`]])}
     if(kinds[e.kind].bad)return robbers(e)
@@ -149,7 +151,7 @@ const seaFolk=(()=>{
   function ambush(kind){const v=V(),spot=place(v.mode==='sea',2.4,4)||null,e=spot&&add(kind||(v.mode==='sea'?'pirate':'bandit'),spot);if(e){e.hunt=11;toast(`${e.name}${josa(e.name,'이','가')} 나타나 뒤쫓아 옵니다!`);tone(150)}return e}
   function init(){
     const a=document.createElement('div');a.id='seaFolk';$('#seaLabels').after(a);const m=document.createElement('section');m.id='meet';m.hidden=true;$('#voyage').append(m);sea3D.extra=draw;corsairs=function(){ambush()}
-    const go=steer;steer=function(...q){chase=null;return go(...q)};const open=openVoyage;openVoyage=async function(...q){if($('#seaFight'))return;$('#meet').hidden=true;if(meeting){meeting=null;busy=false}const r=await open(...q),hold=sea3D.hold;sea3D.hold=()=>!!$('#seaFight')||landing.open||hold?.();if(V()&&!lanes.size)for(let i=0;i<5;i++)lane();if(V()&&sea3D.opened)for(let i=0;i<9&&list.length<11;i++)fill();return r}
+    const go=steer;steer=function(...q){chase=null;bound=null;return go(...q)};const open=openVoyage;openVoyage=async function(...q){if($('#seaFight'))return;$('#meet').hidden=true;if(meeting){meeting=null;busy=false}const r=await open(...q),hold=sea3D.hold;sea3D.hold=()=>!!$('#seaFight')||landing.open||hold?.();if(V()&&!lanes.size)for(let i=0;i<5;i++)lane();if(V()&&sea3D.opened)for(let i=0;i<9&&list.length<11;i++)fill();return r}
     const shut=closeSea;closeSea=function(){for(const e of [...list])drop(e);chase=null;if(meeting){meeting=null;busy=false;$('#meet').hidden=true}return shut()}
   }
   return {init,label,tick(dt){if(!calm())step(dt)},forget(){chase=null},afloat:e=>!!kinds[e.kind].sea,set eye(v){eye=v},add,ambush,contact,follow,fight,get list(){return list},get chase(){return chase},get meeting(){return meeting}}
