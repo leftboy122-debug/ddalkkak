@@ -50,20 +50,20 @@ const seaFolk=(()=>{
       if(same&&d<.62&&(e.hunt>0||chase===e||e.stolen)){contact(e);return}
     }
     // The ship we asked to follow keeps moving, so the course does too.
-    if(chase&&(chaseAt-=dt)<0){if(!list.includes(chase)){chase=null}else{chaseAt=.35;const d=span(v,chase),sea=!!kinds[chase.kind].sea;if(d<3.4&&(v.mode==='sea')===sea){course=[{...where(chase),sea}];goalTown=null}else if(!course)chase=null}}
+    if(chase&&(chaseAt-=dt)<0){if(!list.includes(chase)){chase=null}else{chaseAt=.35;const d=span(v,chase),sea=!!kinds[chase.kind].sea;if(d<(landing.open?.9:3.4)&&(v.mode==='sea')===sea){course=[{...where(chase),sea}];goalTown=null}else if(landing.open&&!sea){if((chaseAt=1.2)&&!landing.follow(chase))chase=null}else if(!course)chase=null}}
   }
   function fill(){
     const count=f=>list.filter(f).length,sea=e=>kinds[e.kind].sea,bad=e=>kinds[e.kind].bad;if(count(sea)<7){const r=Math.random();add(count(e=>sea(e)&&bad(e))<1&&r<.22?'pirate':r<.55?'trader':r<.78?'fisher':'navy')}
     if(count(e=>!sea(e))<7){const r=Math.random();add(count(e=>!sea(e)&&bad(e))<2&&r<.3?r<.2?'bandit':'thief':r<.58?'caravan':r<.84?'walker':'patrol')}
   }
   function drop(e){list=list.filter(q=>q!==e);if(chase===e)chase=null;const t=tags.get(e.id);if(t){t.remove();tags.delete(e.id)}if(e.mesh){e.mesh.parent?.remove(e.mesh);e.mesh=null}}
-  let calmAt=0
+  let calmAt=0,eye=null
   // ---------- drawing ----------
   // Suits for each calling, and whether they ride.
   const suits={기수:[28,1],농부:[19],상인:[30],여인:[23],선비:[14],창:[20],극:[16],기:[20,1],두목:[18,1],칼:[38,0,1],객상:[37],부인:[39]};let beat=0
   function draw(t,dt,n,grow){
     const I=sea3D.inner;if(!V())return;if(!crowd||at!==I.scene){at=I.scene;crowd=folkCrowd(I.scene,{수레:14},new T.Vector3(-.5,.75,.42).normalize());fine=fineCrowd(I.scene,{cap:34});list.forEach(e=>e.mesh=null);shipwright.ready().then(()=>kitted=true)}
-    if(!calm())step(dt);crowd.begin(t);fine.begin(++beat%4?0:1);const far=I.view.dist>46,wide=grow
+    landing.watch();if(!calm())step(dt);crowd.begin(t);fine.begin(++beat%4?0:1);const far=I.view.dist>46,wide=grow
     for(const e of list){
       const K=kinds[e.kind],x=I.local(I.X(e.lon)),z=I.Z(e.lat),fx=Math.cos(e.h),fz=Math.sin(e.h),face=Math.atan2(fx,fz)
       if(K.sea){
@@ -77,14 +77,14 @@ const seaFolk=(()=>{
     crowd.end();fine.end();label()
   }
   function label(){
-    const box=$('#seaFolk'),I=sea3D.inner,show=I.view.dist<34&&!portOpen&&!meeting&&!chartView;box.style.display=show?'':'none';if(!show)return;const placed=[]
+    const box=$('#seaFolk'),I=sea3D.inner,show=(eye||I.view.dist<34)&&!portOpen&&!meeting&&!chartView;box.style.display=show?'':'none';if(!show)return;const placed=[]
     for(const e of [...list].sort((a,b)=>(b.hunt>0||b===chase)-(a.hunt>0||a===chase)||(a.d||0)-(b.d||0))){let b=tags.get(e.id);if(!b){b=document.createElement('button');b.innerHTML=`<i>${kinds[e.kind].mark}</i><span></span>`;b.onclick=ev=>{ev.stopPropagation();follow(e)};box.append(b);tags.set(e.id,b)}
       const text=e.hunt>0?'추격 중!':e.stolen?'달아나는 도적!':e.hurt&&list.some(q=>q.prey===e)?'도와주시오!':e.prey&&e.raid?'약탈 중':e.name;if(b.text!==text){b.text=text;b.lastChild.textContent=text}const cls=`${kinds[e.kind].bad||!e.home&&atWar(e.nation)&&(e.kind==='navy'||e.kind==='patrol')?'bad':''}${e.hunt>0||e.stolen?' hot':''}${e===chase?' on':''}${e.hurt&&text==='도와주시오!'?' help':''}`;if(b.className!==cls)b.className=cls
-      const p=sea3D.project(e.lat,e.lon,(kinds[e.kind].sea?.95:.55)*Math.max(1,I.grow*.8)),hit=placed.some(q=>Math.abs(q[0]-p.x)<74&&Math.abs(q[1]-p.y)<24);b.style.visibility=p.seen&&!hit?'visible':'hidden';if(p.seen&&!hit){placed.push([p.x,p.y]);b.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`}}
+      if(eye&&kinds[e.kind].sea){b.style.visibility='hidden';continue}const p=(eye||sea3D).project(e.lat,e.lon,(kinds[e.kind].sea?.95:.55)*Math.max(1,I.grow*.8)),hit=placed.some(q=>Math.abs(q[0]-p.x)<74&&Math.abs(q[1]-p.y)<24);b.style.visibility=p.seen&&!hit?'visible':'hidden';if(p.seen&&!hit){placed.push([p.x,p.y]);b.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`}}
   }
   function follow(e){
     const v=V();if(!list.includes(e)||busy)return;const sea=!!kinds[e.kind].sea;if((v.mode==='sea')===sea&&span(v,e)<.8)return contact(e);const path=(v.mode==='sea')===sea&&span(v,e)<4?[{...where(e),sea}]:route.find(v,where(e));if(!path)return toast('그곳까지 이어진 길이 없습니다.')
-    course=path;goalTown=null;chase=e;chaseAt=.3;sea3D.follow();tone(480);toast(`${e.name}${josa(e.name,'을','를')} 따라갑니다`)
+    if(landing.open){if(sea)return toast('바다에 있는 배입니다. 먼저 배로 출항하세요.');if(!landing.follow(e))return toast('그쪽으로는 이어진 땅이 없습니다.')}else course=path;goalTown=null;chase=e;chaseAt=.3;sea3D.follow();tone(480);toast(`${e.name}${josa(e.name,'을','를')} 따라갑니다`)
   }
   // ---------- meetings ----------
   const talk={
@@ -149,8 +149,8 @@ const seaFolk=(()=>{
   function ambush(kind){const v=V(),spot=place(v.mode==='sea',2.4,4)||null,e=spot&&add(kind||(v.mode==='sea'?'pirate':'bandit'),spot);if(e){e.hunt=11;toast(`${e.name}${josa(e.name,'이','가')} 나타나 뒤쫓아 옵니다!`);tone(150)}return e}
   function init(){
     const a=document.createElement('div');a.id='seaFolk';$('#seaLabels').after(a);const m=document.createElement('section');m.id='meet';m.hidden=true;$('#voyage').append(m);sea3D.extra=draw;corsairs=function(){ambush()}
-    const go=steer;steer=function(...q){chase=null;return go(...q)};const open=openVoyage;openVoyage=async function(...q){if($('#seaFight'))return;$('#meet').hidden=true;if(meeting){meeting=null;busy=false}const r=await open(...q),hold=sea3D.hold;sea3D.hold=()=>!!$('#seaFight')||hold?.();if(V()&&!lanes.size)for(let i=0;i<5;i++)lane();if(V()&&sea3D.opened)for(let i=0;i<9&&list.length<11;i++)fill();return r}
+    const go=steer;steer=function(...q){chase=null;return go(...q)};const open=openVoyage;openVoyage=async function(...q){if($('#seaFight'))return;$('#meet').hidden=true;if(meeting){meeting=null;busy=false}const r=await open(...q),hold=sea3D.hold;sea3D.hold=()=>!!$('#seaFight')||landing.open||hold?.();if(V()&&!lanes.size)for(let i=0;i<5;i++)lane();if(V()&&sea3D.opened)for(let i=0;i<9&&list.length<11;i++)fill();return r}
     const shut=closeSea;closeSea=function(){for(const e of [...list])drop(e);chase=null;if(meeting){meeting=null;busy=false;$('#meet').hidden=true}return shut()}
   }
-  return {init,add,ambush,contact,follow,fight,get list(){return list},get chase(){return chase},get meeting(){return meeting}}
+  return {init,label,tick(dt){if(!calm())step(dt)},forget(){chase=null},afloat:e=>!!kinds[e.kind].sea,set eye(v){eye=v},add,ambush,contact,follow,fight,get list(){return list},get chase(){return chase},get meeting(){return meeting}}
 })()

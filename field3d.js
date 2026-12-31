@@ -142,12 +142,15 @@ const field3D=(()=>{
   let fine=null,fineAt=null,boats=null,timber=0
   const suits={'창+':[20],'극+':[16],'노+':[17],'기+':[20,1],기수:[28,1],농부:[19],상인:[30],여인:[23],선비:[14]}
   function finely(key,X,Y,Z,turn,scale,color,phase,go,lean){
-    const u=suits[key];if(!u||lens.far>(lens.ease<1?7:8.5))return false;if(fineAt!==scene){boats=null;fineAt=scene;const sun=Workshop.lighting(scene,renderer);sun.position.set(...SUN).multiplyScalar(5);fine=fineCrowd(scene,{cap:260,raw:true,gain:1,limit:phone_?420e3:900e3})}
+    const u=suits[key];if(!u||lens.far>(lens.ease<1?7:8.5))return false;dresser()
     const t=U.uTime.value,clip=lean?'slash':go>.5?'walk':'idle',ok=fine.put(u[0],X,Y,Z,turn+Math.PI/2,clip,lean?(t*1.7+phase)%1:go>.5?t*(u[1]?.8:.95)+phase:t*.2+phase,{mounted:!!u[1],cell:lens.ease<1||lens.far>6?.2:lens.far<5&&phone_<1?.10:.15,scale:.0845*(typeof scale==='number'?scale:1),color:key.endsWith('+')?color:null});if(!ok&&warUI)warUI.stale=true;return ok
   }
+  function dresser(){if(fineAt!==scene){boats=null;fineAt=scene;const sun=Workshop.lighting(scene,renderer);sun.position.set(...SUN).multiplyScalar(5);fine=fineCrowd(scene,{cap:260,raw:true,gain:1,limit:phone_?420e3:900e3});fine.begin(1)}return fine}
+  // Somebody in particular, in the full suit. Sizes are in people, headings as for every other thing on the map.
+  function person(model,X,Z,turn,clip,t,{mounted=false,armed=false,scale=1,color=null}={}){const f=dresser(),ok=f.put(model,X,Math.max(-.02,land.height(X,Z)),Z,turn+Math.PI/2,clip,t,{mounted,armed,cell:lens.far<9?.075:.13,scale:.0845*scale,color});if(!ok&&warUI)warUI.stale=true;return ok}
   // Rivers carry real junks once their timber has been fetched.
   function sailing(X,Y,Z,turn,scale,color){
-    if(lens.far>16||!fine||fineAt!==scene)return false;if(!timber){timber=1;shipwright.ready().then(()=>{timber=2;if(warUI)warUI.stale=true}).catch(()=>{})}if(timber<2)return false;if(!boats){boats=shipwright.squadron(scene,70,true);boats.begin()}boats.put(X,Y+.03,Z,turn+Math.PI/2,.0205*scale,color.fine??=new T.Color().setRGB(color.r,color.g,color.b,T.SRGBColorSpace));return true
+    if(lens.far>16)return false;dresser();if(!timber){timber=1;shipwright.ready().then(()=>{timber=2;if(warUI)warUI.stale=true}).catch(()=>{})}if(timber<2)return false;if(!boats){boats=shipwright.squadron(scene,70,true);boats.begin()}boats.put(X,Y+.03,Z,turn+Math.PI/2,.0205*scale,color.fine??=new T.Color().setRGB(color.r,color.g,color.b,T.SRGBColorSpace));return true
   }
   const phone_=matchMedia('(pointer:coarse)').matches?1:0
   const put=(key,X,Y,Z,turn,scale,color,phase=0,go=0,lean=0)=>{if(suits[key]&&finely(key,X,Y,Z,turn,scale,color,phase,go,lean)||key==='배'&&sailing(X,Y,Z,turn,scale,color))return;const sh=shades.get(key);if(sh){const k=sh.geometry.instanceCount;if(k<sh.cap){sh.at.setXYZW(k,X,Y+.018,Z,typeof scale==='number'?scale:scale.x);sh.geometry.instanceCount=k+1}}const m=pools.get(key);if(!m||m.count>=m.instanceMatrix.count)return;const i=m.count++;quat.setFromAxisAngle(up,turn);mat4.compose(vec.set(X,Y,Z),quat,typeof scale==='number'?size3.setScalar(scale):scale);m.setMatrixAt(i,mat4);if(color&&m.instanceColor)m.instanceColor.setXYZ(i,color.r,color.g,color.b);m.stir.setXYZW(i,phase,go,lean,0)}
@@ -164,8 +167,8 @@ const field3D=(()=>{
   function setGround(){
     const {book}=stage,mark=new T.DataTexture(new Uint8Array(land.cols*land.rows*4),land.cols,land.rows);mark.magFilter=mark.minFilter=T.NearestFilter;stage.mark=mark
     const box=stage.tintBox||[0,0,1,1]
-    stage.ground=new T.ShaderMaterial({uniforms:{...U,uGrass:{value:book.grass},uDirt:{value:book.dirt},uRock:{value:book.rock},uLeaf:{value:book.leaf},uTint:{value:book.tint},uMark:{value:mark},uCells:{value:new T.Vector2(land.cols,land.rows)},uLine:{value:.3},uTintOn:{value:stage.tintBox?1:0},uTintBox:{value:box},uSnow:{value:0},uAutumn:{value:0}},vertexShader:groundVert,fragmentShader:groundFrag})
-    book.tint.flipY=false;book.tint.needsUpdate=true
+    stage.ground=new T.ShaderMaterial({uniforms:{...U,uGrass:{value:stage.turf||book.grass},uDirt:{value:book.dirt},uRock:{value:book.rock},uLeaf:{value:book.leaf},uTint:{value:stage.tint||book.tint},uMark:{value:mark},uCells:{value:new T.Vector2(land.cols,land.rows)},uLine:{value:.3},uTintOn:{value:stage.tintBox?1:0},uTintBox:{value:box},uSnow:{value:0},uAutumn:{value:0}},vertexShader:groundVert,fragmentShader:groundFrag})
+    for(const t of [book.tint,stage.tint])if(t){t.flipY=false;t.needsUpdate=true}
     const cells=CH*STEP
     for(let cz=0;cz*cells<land.nz-1;cz++)for(let cx=0;cx*cells<land.nx-1;cx++){
       const i0=cx*cells,j0=cz*cells,w=Math.min(cells,land.nx-1-i0),d=Math.min(cells,land.nz-1-j0),n=(w+1)*(d+1),P=new Float32Array(n*3),N=new Float32Array(n*3),K=new Uint8Array(n*4),L=new Uint8Array(n)
@@ -197,19 +200,19 @@ const field3D=(()=>{
   function setProps(){
     const {book}=stage,trees=sprites('trees',6200,spriteFrag,{uMap:{value:book.trees},uSnow:stage.ground.uniforms.uSnow,uAutumn:stage.ground.uniforms.uAutumn}),south=stage.country?48:0
     for(let p=0;p<land.text.length;p++){
-      const c=land.text[p],x=p%land.cols,y=p/land.cols|0,X=.5+x+(y&1)/2,Z=y*RZ,n=c==='f'?9:c==='h'?2:c==='m'?1:c==='.'?(hash(p,3)<.16?1:0):0
+      const c=land.text[p],x=p%land.cols,y=p/land.cols|0,X=.5+x+(y&1)/2,Z=y*RZ,n=c==='f'?9:c==='h'?2:c==='m'?1:c==='.'?(hash(p,3)<(stage.dry?.03:.16)?1:0):0
       for(let i=0;i<n;i++){const a=hash(p,i*7+1)*6.283,r=Math.sqrt(hash(p,i*7+2))*.47,tx=X+Math.cos(a)*r,tz=Z+Math.sin(a)*r,h=land.height(tx,tz);if(h<-.02||h>1.15)continue
-        const k=hash(p,i*7+4),kind=south&&y>south?(k<.35?0:k<.55?4:k<.75?5:3):stage.country&&y<30?(k<.55?1:k<.85?0:2):k<.42?0:k<.66?1:k<.84?2:k<.95?3:7,s=(.26+hash(p,i*7+5)*.15)*(c==='m'?.72:1);trees.places=trees.places||[];trees.places.push([tx,h,tz,s]);spot(trees,tx,h-.012,tz,s,kind/8+.002,.121,.72+hash(p,i*7+6)*.4)}
+        const k=hash(p,i*7+4),kind=stage.dry?(k<.45?5:6):south&&y>south?(k<.35?0:k<.55?4:k<.75?5:3):stage.country&&y<30?(k<.55?1:k<.85?0:2):k<.42?0:k<.66?1:k<.84?2:k<.95?3:7,s=(.26+hash(p,i*7+5)*.15)*(c==='m'?.72:1);trees.places=trees.places||[];trees.places.push([tx,h,tz,s]);spot(trees,tx,h-.012,tz,s,kind/8+.002,.121,.72+hash(p,i*7+6)*.4)}
     }
-    sprites('mist',90,mistFrag,{},true);let n=0;for(let p=5;p<land.text.length&&n<90;p+=stage.country?37:9)if('mh'.includes(land.text[p])){const x=p%land.cols,y=p/land.cols|0;spot(stage.mist,.5+x,.35+hash(p,1)*.5,y*RZ,2.6+hash(p,2)*2.2,0,1,hash(p,3));n++}
+    sprites('mist',90,mistFrag,{},true);let n=0;for(let p=5;p<land.text.length&&n<90;p+=stage.dry?400:stage.country?37:stage.cities?31:9)if('mh'.includes(land.text[p])){const x=p%land.cols,y=p/land.cols|0;spot(stage.mist,.5+x,.35+hash(p,1)*.5,y*RZ,2.6+hash(p,2)*2.2,0,1,hash(p,3));n++}
     stage.mist.material.depthTest=true;stage.mist.renderOrder=6
     sprites('fire',900,flameFrag,{},true);stage.fire.renderOrder=5
     const walk=solid(1),still=solid(0)
     const alive=solid(2);for(const k in fieldFolk.folk)pool(k==='수레'?'큰수레':k,fieldFolk.folk[k](),k==='수레'?50:90,alive);for(const k in fieldFolk.army){pool(k+'+',fieldFolk.army[k](),k==='기'?200:380,alive);pool(k+'~',fieldFolk.atDetail(.5,fieldFolk.army[k]),k==='기'?420:900,alive)}
     for(const k of ['창','극','노'])pool(k,makers[k](),1500,walk);pool('기',makers.기(),700,walk);pool('병기',makers.병기(),40,still);pool('배',makers.배(),160,still);pool('사람',makers.사람(),160,walk);pool('수레',makers.수레(),90,still);pool('깃발',makers.깃발(),130,still)
     for(const k of Object.keys(fieldKit.works))pool(k,fieldKit.works[k](),60,still)
-    if(stage.country)for(let s=1;s<4;s++){pool('성'+s,fieldKit.city(s),30,still);pool('먼성'+s,fieldKit.cityFar(s),30,still)}
-    if(!stage.country){pool('벽',fieldKit.wall(),34,still);pool('문',fieldKit.gate(false),4,still);pool('문열림',fieldKit.gate(true),4,still);pool('본성',fieldKit.castle(),2,still);pool('집',fieldKit.houseRow(),60,still)}
+    if(stage.country||stage.cities)for(let s=1;s<4;s++){pool('성'+s,fieldKit.city(s),30,still);pool('먼성'+s,fieldKit.cityFar(s),30,still)}
+    if(!stage.country&&!stage.cities){pool('벽',fieldKit.wall(),34,still);pool('문',fieldKit.gate(false),4,still);pool('문열림',fieldKit.gate(true),4,still);pool('본성',fieldKit.castle(),2,still);pool('집',fieldKit.houseRow(),60,still)}
     pool('다리',fieldKit.bridge(),12,still)
     pool('밭',fieldKit.farm(),80,still)
 pool('마을',fieldKit.village(),50,still)
@@ -259,7 +262,7 @@ pool('마을',fieldKit.village(),50,still)
   function frame(now,w,h,cities,extra){
     const q=Math.min(devicePixelRatio||1,lens.ease<1?1.25:w<900?2:1.6);if(renderer.getPixelRatio()!==q)renderer.setPixelRatio(q);const s=renderer.getSize(new T.Vector2());if(s.x!==w||s.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
     U.uTime.value=now/1000%3600;lookFrom();flagsReady()
-    const g=stage.ground.uniforms,m=state.month;g.uSnow.value=m===12||m<3?stage.country?1:stage.north?1:0:0;g.uAutumn.value=m>8&&m<12?1:0;g.uLine.value=clamp(.42-lens.far*.011,.06,.34)
+    const g=stage.ground.uniforms,m=state.month;g.uSnow.value=stage.polar?1:m===12||m<3?stage.country?1:stage.north?1:0:0;g.uAutumn.value=m>8&&m<12?1:0;g.uLine.value=clamp(.42-lens.far*.011,.06,.34)
     for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;if(fine&&fineAt===scene)fine.begin(1);if(boats&&fineAt===scene)boats.begin();flagMesh.geometry.instanceCount=0
     const near=(X,Z,r)=>Math.abs(X-lens.x)<lens.far*camera.aspect*.52+r+1&&Z-lens.z>-lens.far*1.25-r&&Z-lens.z<lens.far*.62+r
     stage.near=near;extra?.(near)
@@ -286,5 +289,5 @@ pool('마을',fieldKit.village(),50,still)
   const seat=(X,Z,r=.34)=>{const h=land.height(X,Z);let m=h;for(const [a,b] of [[r,0],[-r,0],[0,r],[0,-r]])m=Math.max(m,land.height(X+a,Z+b));return h+Math.min(.09,(m-h)*.75)}
   // A soft shade beneath somebody's feet.
   const shade=(X,Z,s)=>{if(lens.far<13)spot(stage.blot,X,Math.max(-.02,land.height(X,Z)),Z,s,0,1,1)}
-  return {seat,shade,lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
+  return {seat,shade,person,get scene(){return scene},lens,open,frame,mark,toScreen,fromScreen,put,paint:paintOf,hoist,vx,vz,wx,wy,get land(){return land},get broken(){return broken},get canvas(){return canvas},get stage(){return stage},hash,info:()=>renderer.info.render}
 })()

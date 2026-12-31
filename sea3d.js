@@ -26,6 +26,10 @@ const sea3D=(()=>{
   }
   const lift=()=>1+.9*(1-near())
   const coast=(x,z)=>(read(relief,x,z,2)-128)/127*1.6
+  // The bare facts of a place, for whoever raises ground of their own.
+  const facts=(lat,lon)=>{const x=X(lon),z=Z(lat);return {shore:coast(x,z),high:read(relief,x,z,0)/255,r:read(tint,x,z,0),g:read(tint,x,z,1),b:read(tint,x,z,2)}}
+  // A town of another part of the world, lit for a scene that writes its own gamma. None where eastern walls will do.
+  let plainKit;function abroad(set){const k=kitOf[set]||'east';if(k==='east')return null;plainKit??=(()=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});m.keep=true;m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace(/#include <(colorspace|encodings)_fragment>/,'gl_FragColor.rgb=pow(clamp(gl_FragColor.rgb,0.,1.),vec3(1./2.2));')};m.customProgramCacheKey=()=>'plainkit';return m})();return new T.Mesh(townModel(set).geometry.clone(),plainKit)}
   const height=(x,z)=>{const s=coast(x,z);return s<=0?0:1.5*Math.pow(read(relief,x,z,0)/255,1.3)*clamp(s/.14)*lift()+.015}
   // A tiling height field with its slope, reused for swell, cloud and ground grain.
   function grain(){
@@ -399,7 +403,7 @@ const sea3D=(()=>{
     set(lat,lon,heading,mode,moving,lean=0){mark.x=X(lon);mark.z=Z(lat);mark.heading=heading;mark.mode=mode;mark.moving=moving;mark.lean=lean},
     follow(){view.free=false},look(lat,lon){view.free=true;view.x=local(X(lon));view.z=Z(lat)},
     glow(at){sparkle.userData.at=at},storm(v){stormGoal=v},zoom,project,reveal,view,
-    get inner(){return {noise,scene,renderer,camera,local,X,Z,height,view,grow:api.grow||1}},
+    get inner(){return {probe:facts,abroad,noise,scene,renderer,camera,local,X,Z,height,view,grow:api.grow||1}},
     get opened(){return !!host}
   }
   return api

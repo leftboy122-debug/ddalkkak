@@ -115,7 +115,7 @@ function openLife(){
   if(!inLife())return
   state.life.hero=lead;state.view='life'
   delete state.battle
-  if(manOf(lead).out||state.life.view==='land')return openLand()
+  if(manOf(lead).out||heroField()!==null||state.life.view==='land')return openLand()
   viewScreen('life');renderLife()
   store()
   if(!$('#panel').open)nextLifeCard()
@@ -544,13 +544,13 @@ function lifePowers(){
 }
 // ---------- 도시로 가는 길 ----------
 function lifeTownCard(t){
-  const T=state.life.towns[t],here=t===herePlace(),men=menIn(t),n=here?0:travelCost(t),path=here?[]:routeTo(t)
+  const T=state.life.towns[t],here=t===herePlace()&&heroField()===null,men=menIn(t),n=heroNeed(t),path=here?[]:routeTo(t)
   lifeAsk(townName(t),`<p>${forceDot(T.f)}<b>${forceName(T.f)}</b> · 내구 ${landTough(t)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</p><p>병력 ${T.men.toLocaleString('ko')} · 훈련 ${Math.round(T.drill)} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 기술 ${Math.round(T.craft)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</p><p>머무는 장수 ${men.length}명${men.length?': '+men.slice(0,12).map(i=>heroes[i].name).join(' · ')+(men.length>12?' …':''):''}</p>`,[
-    here?['도시로 들어간다','',()=>{state.life.view='city';$('#panel').close();closeWar();openLife()},!!manOf(lead).out]:['이곳으로 간다',`${n?apTag(n):'행동력을 쓰지 않습니다'} · ${path.map(townName).join(' → ')}`,()=>{travel(t);state.life.view='city';$('#panel').close();closeWar();openLife()},state.life.me.ap<n||!!manOf(lead).out],
+    here?['도시로 들어간다','',()=>{state.life.view='city';$('#panel').close();closeWar();openLife()},!!manOf(lead).out]:['이곳으로 간다',`${n?apTag(n):'행동력을 쓰지 않습니다'} · ${path.map(townName).join(' → ')}`,()=>heroSetOut(t),state.life.me.ap<n||!!manOf(lead).out],
     ...(commands(t)?[[here?'출진한다':'이 도시에 출진을 명한다','군사를 이끌고 성문을 나섭니다',()=>lifeMarch(t)]]:[])])
 }
 function lifeGate(){
-  lifeAsk(`${townName(herePlace())} 성문`,`<img class="lifeScene" src="assets/top-wall.webp" alt=""><p>어디로 떠납니까? 먼 도시는 지도에서 고를 수 있습니다.</p>`,[...lifeNear[herePlace()].map(n=>[`${forceDot(state.life.towns[n].f)}${townName(n)}`,`${forceName(state.life.towns[n].f)} · 머무는 장수 ${menIn(n).length}명 · ${travelCost(n)?apTag(travelCost(n)):'행동력을 쓰지 않습니다'}`,()=>{travel(n);closeAsk()},state.life.me.ap<travelCost(n)]),['지도를 편다','천하 지도에서 고릅니다',()=>{$('#panel').close();openLand(landTowns[herePlace()])}]])
+  lifeAsk(`${townName(herePlace())} 성문`,`<img class="lifeScene" src="assets/top-wall.webp" alt=""><p>어디로 떠납니까? 먼 도시는 지도에서 고를 수 있습니다.</p>`,[...lifeNear[herePlace()].map(n=>[`${forceDot(state.life.towns[n].f)}${townName(n)}`,`${forceName(state.life.towns[n].f)} · 머무는 장수 ${menIn(n).length}명 · ${travelCost(n)?apTag(travelCost(n)):'행동력을 쓰지 않습니다'}`,()=>heroSetOut(n),state.life.me.ap<travelCost(n)]),['지도를 편다','천하 지도에서 고릅니다',()=>{$('#panel').close();openLand(landTowns[herePlace()])}]])
 }
 const landTough=t=>`${Math.round(cityHp(t)).toLocaleString('ko')} / ${Math.round(cityMax(t)).toLocaleString('ko')}`
 // ---------- 마무리 ----------

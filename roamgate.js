@@ -18,3 +18,4 @@
 }
 roamAbroad.link()
 seaFolk.init()
+landing.init()

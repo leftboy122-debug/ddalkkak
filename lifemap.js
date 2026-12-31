@@ -21,13 +21,13 @@ async function openLand(focus){
       <nav class="toolbox"><button id="landCity">${toolIcon('castle')}<span>도시로</span></button><button id="warZoomIn">${toolIcon('plus')}<span>확대</span></button><button id="warZoomOut">${toolIcon('minus')}<span>축소</span></button><button id="landList">${toolIcon('list')}<span>부대</span></button><button id="landPowers">${toolIcon('flag')}<span>세력</span></button><button id="warMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="warHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
     <div id="landView"><canvas id="landCanvas"></canvas><div id="landSide"></div><div id="landLog" aria-live="off"></div><div id="landRound"><canvas id="landMini" width="156" height="156" aria-label="천하 축소 지도"></canvas><i>北</i></div></div>
     <div id="warCard"></div><div id="warFoot"><p id="warSay" role="status"></p><button id="landQuick" aria-pressed="false">빠르게</button><button id="warEndTurn" class="primary">다음 순 ›</button></div>`
-  const at=hexXY(focus??landMine()[0]?.pos??landTowns[herePlace()]);warUI={flat:field3D.broken,gone:true}
+  const at=hexXY(focus??landMine()[0]?.pos??heroHex());warUI={flat:field3D.broken,gone:true}
   if(!field3D.broken){field3D.lens.x=field3D.vx(at[0]);field3D.lens.z=field3D.vz(at[1]);field3D.lens.far=landFar_}
   landCam??={x:at[0],y:at[1],z:clamp(innerWidth/900,.5,.85),to:null}
   if(focus!==undefined)[landCam.x,landCam.y]=hexXY(focus);else if(landMine().length)[landCam.x,landCam.y]=at
   const ui=warUI={land:true,cam:true,flat:field3D.broken,shaker:$('#landView'),sel:null,mode:null,busy:true,auto:false,fast:false,view:new Map(),fx:[],zoom:1,img:{},frame:0,born:performance.now()}
   const calm=go=>()=>ui.busy?toast('움직임이 끝난 뒤 열 수 있습니다.'):go()
-  $('#landMe').onclick=calm(()=>lifeSheet(lead));$('#landCity').onclick=()=>{if(ui.busy)return;if(manOf(lead).out)return toast('부대를 이끌고 나와 있습니다. 우리 도시에 들어가면 돌아갈 수 있습니다.');L.view='city';closeWar();openLife()}
+  $('#landMe').onclick=calm(()=>lifeSheet(lead));$('#landCity').onclick=()=>{if(ui.busy)return;if(manOf(lead).out)return toast('부대를 이끌고 나와 있습니다. 우리 도시에 들어가면 돌아갈 수 있습니다.');if(heroField()!==null){const p=heroField();return heroAsk(landTowns.map(q=>[hexFar(q,p),q]).sort((a,b)=>a[0]-b[0])[0][1])}L.view='city';closeWar();openLife()}
   $('#warZoomIn').onclick=()=>landZoom(1.3);$('#warZoomOut').onclick=()=>landZoom(.77);$('#landList').onclick=calm(landRoster);$('#landPowers').onclick=calm(()=>lifePowers())
   $('#warMenu').onclick=calm(gameMenu);$('#warHelp').onclick=landHelp
   $('#landQuick').onclick=()=>{ui.quick=!ui.quick;L.quick=ui.quick;$('#landQuick').setAttribute('aria-pressed',ui.quick)};if(L.quick)$('#landQuick').click()
@@ -43,7 +43,7 @@ async function openLand(focus){
     if(!ui.flat&&!await openStage(ui))ui.flat=true
     alive_(ui);landRefresh();if(ui.flat)landLoop(ui);ui.busy=false
     landLoading(false)
-    const mine=landMine();landPickFirst(mine);warSay(mine.length?'부대를 골라 움직이거나 ‘다음 순’을 누르세요.':'도시를 누르면 출진하거나 길을 떠날 수 있습니다.')
+    const mine=landMine();landPickFirst(mine);warSay(mine.length?'부대를 골라 움직이거나 ‘다음 순’을 누르세요.':'지도 아무 곳이나 누르면 내 영웅이 그곳으로 갑니다. 도시를 누르면 출진할 수도 있습니다.');if(!mine.length)warCard()
     store();if(!$('#panel').open&&!$('#notice').open)nextLifeCard()
   }catch(e){if(e!=='gone'){console.error(e);toast('지도를 불러오지 못했습니다. 다시 열어 주세요.')}}
 }
@@ -94,7 +94,7 @@ function landTap(x,y){
   warTap(p)
 }
 // ---------- orders that only make sense here ----------
-const landIdle=()=>''
+const landIdle=()=>heroIdle()
 function landKeys(box,u){
   const row=box.querySelector('.warKeys');if(!row)return
   const b=document.createElement('button');b.innerHTML=`행선지<small>${townName(u.goal)}</small>`;b.onclick=()=>{warSay('갈 도시를 지도에서 누르세요.');warUI.aim=u};row.prepend(b)
@@ -229,6 +229,7 @@ function landTraffic(g,now){
   const z=landCam.z;if(z<.3)return
   const along=(path,t)=>{const n=(path.length-1)*clamp(t,0,.9999),i=Math.floor(n),[ax,ay]=hexXY(path[i]),[bx,by]=hexXY(path[i+1]);return [ax+(bx-ax)*(n-i),ay+(by-ay)*(n-i),bx<ax?-1:1]}
   landRoads.forEach((r,i)=>{for(let j=0;j<(r.length>6?2:1);j++){const span=r.length*(5200+(i*37+j*91)%2600),u=(now/span+(i*.37+j*.5)%1)%2,t=u<1?u:2-u,[x,y,d]=along(r,t);if(t<.05||t>.95||!landNearView(x,y,40))continue;landPerson(g,x,y+6+j*8,landFolkKinds[(i+j)%4],now+i*90,u<1?d:-d)}})
+  if(heroShown()){const h=heroSpot();if(landNearView(h.x,h.y,60)){landPerson(g,h.x,h.y+4,h.ground==='m'?'trader':'rider',h.go?now:0,1,'#c0392b');heroPin(g,h.x,h.y-20,lead,heroes[lead].name,Math.max(1,.8/z))}}
   // Named travellers cross their road over the three turns of the month.
   const base=(W.decade+.15+.7*(1-Math.exp(-(now-(warUI.since||warUI.born))/30000)))/3
   for(const w of W.walk||[]){const [x,y,d]=along(w.path,base);if(!landNearView(x,y,60))continue
@@ -296,6 +297,7 @@ function landDeploy(F){
   if(warUI?.land){landRefresh();landPickFirst();landFocus(...hexXY(landTowns[F.from]),true);store()}else openLand(landTowns[F.from])
 }
 function landHelp(){notice('천하 지도',`<h4>한 장의 천하</h4>모든 세력의 도시와 군세가 이 지도 위에 있습니다. 열흘이 한 순이고, 세 순이 지나면 한 달이 갑니다. 끌어서 옮기고, 두 손가락이나 확대·축소로 크기를 바꿉니다. 오른쪽 아래 작은 지도를 누르면 그곳으로 갑니다.
+  <h4>내 영웅</h4>둥근 얼굴 표시가 주인공입니다. 성뿐 아니라 들판·숲·산·바다 어디든 누르면 그곳까지 말과 배로 갑니다. 일곱 칸에 행동력 1쯤 들고, 산과 숲은 더 듭니다. 성 밖에서는 ‘둘러본다’로 뜻밖의 일을 만납니다.
   <h4>출진</h4>우리 도시를 누르고 출진을 고르거나 관청에서 명합니다. ‘내가 이끈다’를 고르면 주인공도 함께 나가고, ‘보내고 지휘한다’를 고르면 성에 남아 명령만 내립니다.
   <h4>행군</h4>부대를 누르면 푸른 칸이 이번 순에 갈 수 있는 곳입니다. 행선지를 정해 두면 ‘다음 순’마다 스스로 나아가 싸웁니다. 길은 빠르고, 숲과 언덕과 강은 느립니다. 산과 바다는 지나갈 수 없습니다.
   <h4>군량</h4>부대는 군량을 싣고 나갑니다. 다 떨어지면 기력과 병사가 줄어드니 그 전에 우리 도시로 들어가세요.

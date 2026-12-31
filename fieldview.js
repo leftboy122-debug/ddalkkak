@@ -55,6 +55,7 @@ function countryThings(now){return near=>{
     for(const p of landExtra.bridges){const [x,z]=at(p);if(near(x,z,1))F.put('다리',x,.02,z,bridgeTurn(p),1.05,null)}}
   landTowns.forEach((p,t)=>{const [x,z]=at(p);if(!near(x,z,1.5))return;const T=L.towns[t],s=lifeTowns[t].size,h=ground(x,z),far=Math.max(1,F.lens.far/20);F.put((F.lens.far>19?'먼성':'성')+s,x,h,z,0,1.04*Math.min(1.9,far),F.paint(T.f<0?'#8b8b85':forceOf(T.f).color));if(T.f>=0)F.hoist(x+[0,.2,.23,.26][s]*Math.min(1.9,far),h+.14,z+[0,.385,.475,.56][s]*Math.min(1.9,far),1.02*Math.min(1.9,far),heroes[forceOf(T.f).lord].name[0],forceOf(T.f).color)
     if(T.hot>0)for(let i=0;i<3;i++)stageSmoke(x-.2+i*.2,h+.45,z,now,i)})
+  heroThing(now,near)
   if(F.lens.far<19)countryFolk(now,near)
 }}
 function stageSmoke(X,Y,Z,now,i){const m=field3D.stage.fire,n=m.geometry.instanceCount;void now;stageLater.push(()=>{const k=m.geometry.instanceCount;if(k<m.cap){m.at.setXYZW(k,X,Y,Z,.8);m.box.setXYZW(k,0,1,-.3-i*.2,0);m.geometry.instanceCount=k+1}});void n}
@@ -114,7 +115,8 @@ function cityPlates(g,w,h){
 // ---------- a frame ----------
 let markKey=''
 function stageMarks(ui){
-  const cells=[],key=[ui.sel?.pos,ui.sel?.goal,ui.mode,ui.busy,ui.range?.size,ui.targets?.length,ui.spots?.length,ui.sel?.moved,W.day].join();if(key===markKey&&ui.marked)return;markKey=key;ui.marked=true
+  const cells=[],key=[ui.sel?.pos,ui.sel?.goal,ui.mode,ui.busy,ui.range?.size,ui.targets?.length,ui.spots?.length,ui.sel?.moved,W.day,ui.plan?.path.at(-1)].join();if(key===markKey&&ui.marked)return;markKey=key;ui.marked=true
+  if(ui.plan){for(const p of ui.plan.path)cells.push([p,[250,214,90,60]]);cells.push([ui.plan.path.at(-1),[250,214,90,190]])}
   if(ui.sel&&!ui.busy){
     if(!ui.mode){if(ui.range)for(const [p,r] of ui.range)if(!r.busy&&p!==ui.sel.pos)cells.push([p,[70,130,235,120]]);for(const p of ui.targets||[])cells.push([p,[226,62,38,190]])}
     else for(const p of ui.spots||[])cells.push([p,[170,92,230,170]])
@@ -134,6 +136,7 @@ function stageDraw(now){
   if(W.land&&ui.sel&&!ui.busy&&landTowns[ui.sel.goal]!==undefined){const d=landDist(landTowns[ui.sel.goal]);let p=ui.sel.pos,n=0;g.setLineDash([9,8]);g.lineDashOffset=-now/45;g.strokeStyle='#ffe07acc';g.lineWidth=2.5;g.beginPath();let [x,y]=field3D.toScreen(...hexXY(p),.05);g.moveTo(x,y);while(d[p]>0&&n++<60){let best=p;for(const q_ of hexNear[p])if(d[q_]<d[best])best=q_;if(best===p)break;p=best;[x,y]=field3D.toScreen(...hexXY(p),.05);g.lineTo(x,y)}g.stroke();g.setLineDash([])}
   if(W.land){cityPlates(g,w,h);if(field3D.lens.far<19)for(const [x,y,t,c] of folkTags){const [a,b_]=field3D.toScreen(x,y,.27);if(a<0||a>w||b_<0||b_>h)continue;g.font='600 11px sans-serif';g.textAlign='center';g.textBaseline='middle';const l=g.measureText(t).width+12;g.fillStyle='#161e24d8';g.fillRect(a-l/2,b_-8,l,16);g.fillStyle=c;g.fillRect(a-l/2,b_-8,3,16);g.fillStyle='#f4ead0';g.fillText(t,a+1,b_)}}
   else gatePlates(g)
+  if(W.land)heroMark(g)
   stagePlates(g,w,h)
   ui.fx=ui.fx.filter(f=>{const t=(now-f.at)/f.time;if(t<0)return true;if(t>=1)return false;const x=f.x??0,y=f.y??0,[a,c]=field3D.toScreen(x,y,.06),k=(field3D.toScreen(x+44,y,.06)[0]-field3D.toScreen(x-44,y,.06)[0])/88,s=f.word?clamp(k*1.15,.8,1.35):k,v=f.word?1:.86;g.setTransform(q*s,0,0,q*s*v,q*(a-s*x),q*(c-s*v*y));f.draw(g,t);g.setTransform(q,0,0,q,0,0);return true})
   if(W.land&&(now-(ui.mini||0)>300||ui.moving&&now-ui.mini>90)){ui.mini=now;const l=field3D.lens,hh=l.far*.62,ww=hh*w/h;landMiniDraw(field3D.wx(l.x-ww),field3D.wy(l.z-hh),field3D.wx(l.x+ww),field3D.wy(l.z+hh))}

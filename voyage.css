@@ -167,3 +167,13 @@
 @media(hover:hover) and (pointer:fine){.sfStick{opacity:.55}}
 #seaFight.sfWait{display:grid;place-items:center;font:800 20px var(--serif);background:#0b1a24;color:#ffe6a3}
 #seaWait{z-index:8}.sign[data-sign=walk]{background:linear-gradient(#2f6b4af2,#153a27f5)}
+
+/* Ashore */
+#landing{position:absolute;inset:0;background:#aab1a6;overflow:hidden}#landing[hidden]{display:none}#landingInk{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#landing:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #10181cb0}
+.ashore #seaLabels,.ashore #seaGoal{display:none}
+#sailOut,#lookNear,#portSail{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:calc(var(--bottom) + 12px);min-height:46px;padding:0 16px;color:#ffeec4;background:linear-gradient(#27549c,#122c5e);border:2px solid var(--brass);border-radius:5px;box-shadow:0 4px 12px #0008;font:800 16px var(--serif)}
+#sailOut[hidden],#lookNear[hidden]{display:none}#lookNear{background:linear-gradient(#2f6b4a,#153a27)}
+#portSail{z-index:2;left:auto;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--bottom) + 82px);min-height:50px}
+@media(max-width:700px){#sailOut,#lookNear{bottom:calc(var(--bottom) + 68px)}}
+@media(max-width:700px){.ashore #seaEnter{bottom:calc(var(--bottom) + 128px)}}

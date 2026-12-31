@@ -4,6 +4,7 @@
   const far=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),shown=e=>e&&!e.hidden&&e.getClientRects().length>0
   // The map in front: the canvas that already understands two fingers by itself, and how to scale it otherwise.
   function surface(){
+    if(landing.open&&!$('#seaFight')&&!portOpen&&$('#meet').hidden&&$('#stage').hidden&&!document.querySelector('dialog[open]'))return {own:'#landingInk',zoom:k=>landing.zoom(k)}
     if(document.querySelector('dialog[open]')||!$('#stage').hidden||typeof roam!=='undefined'&&roam.open)return null
     if($('#seaFight'))return {zoom:k=>seaFight.zoom(k)}
     if(shown($('#voyage')))return portOpen||!$('#meet').hidden?null:{own:'#seaView',zoom:k=>sea3D.zoom(sea3D.view.goal/k)}

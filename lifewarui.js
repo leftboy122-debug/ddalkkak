@@ -285,6 +285,7 @@ function warTap(p){
   const ui=warUI;if(p<0||!ui)return
   const u=wAt(p),s=ui.sel
   if(ui.busy)return
+  if(ui.plan){ui.plan=null;ui.stale=true}
   if(ui.mode){if(ui.spots.includes(p))return warConfirm(p);ui.mode=null;ui.stale=true;return warCard()}
   if(u&&mineU(u)&&!(s&&s!==u&&W.land&&false))return warPick(u)
   if(s&&!s.acted&&ui.targets.includes(p))return u?warAim(u):W.land&&W.g[p]==='c'?landSiege(s,p):warRam(p)
@@ -293,6 +294,7 @@ function warTap(p){
   if(s&&ui.range?.has(p)&&!ui.range.get(p).busy&&p!==s.pos)return warGo(s,p)
   const f=workAt(p);if(f&&(f.k!=='함정'||f.s===(W.land?myForce():0)))return warSay(`${W.land?forceName(f.s):f.s?'적':'아군'} ${f.k}${f.max>100?` · 내구 ${Math.max(0,f.hp)} / ${f.max}`:''}${f.wait?' · 내일 완성':''} · ${warWorks[f.k][2]}`)
   if(W.land&&s&&!s.acted)return landFar(s,p)
+  if(W.land&&heroShown())return heroAsk(p)
   if(W.g[p]==='g'){ui.info=null;return warSay(W.gates[p]>0?`성문 내구 ${W.gates[p]} / ${W.gateMax}`:'부서진 성문입니다.')}
   warSay(({'.':'들판',f:'숲 · 방어 +16%, 불이 잘 붙음',h:'언덕 · 방어 +20%',m:'산 · 지나갈 수 없음',r:W.land?'강 · 건너기 느리고 방어 −26%':'강 · 다리로만 건넘',d:'길 · 빠르게 행군',s:'바다 · 지나갈 수 없음',b:'다리 · 방어 −15%',w:'성벽 · 지나갈 수 없음',c:'성안',k:'본성 · 공격군이 차지하면 승리',q:'공격군 본진 · 빼앗기면 기력이 떨어짐'})[W.g[p]])
 }
