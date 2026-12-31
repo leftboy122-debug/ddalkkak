@@ -90,7 +90,7 @@ function landTake(u,t,show){
   const L=state.life,T=L.towns[t],mine=u.s===myForce(),men=u.men,crew=landCrew(u),own=landMine().some(x=>x===u)||mine&&landMine().some(x=>hexFar(x.pos,u.pos)<5)
   show.push(['word',landTowns[t],`${townName(t)} 함락!`]);wLog(`${forceName(u.s)}이 ${townName(t)}${josa(townName(t),'을','를')} 차지했습니다.`)
   u.men=0;u.gone=1;for(const i of crew){manOf(i).out=0;manOf(i).c=t}
-  for(const w of Object.keys(W.fac))if(foeSide(W.fac[w].s,u.s)&&hexFar(+w,landTowns[t])<3)delete W.fac[w]
+  for(const w of Object.keys(W.fac))if(workFoe(W.fac[w],u.s)&&!W.fac[w].own&&hexFar(+w,landTowns[t])<3)delete W.fac[w]
   seize(t,u.s,men,crew);T.hp=Math.round(cityMax(t)*.35);T.hot=1
   if(crew.includes(lead))state.seat=lifeTowns[t].place
   if(own)landHonour(crew.includes(lead)?130:70,`${townName(t)} 점령`,true)
@@ -124,7 +124,7 @@ function landThink(u){
       if(!bestMove||v>bestMove.v)bestMove={v,p,e}
     }
     for(const t of cities){const d=hexFar(p,landTowns[t]);if(d<=Math.max(1,Math.min(2,warRange(u)))){const hit=gateHurt(u)*1.25,v=(t===u.goal?30:12)+45*Math.min(1,hit/Math.max(1,cityHp(t)))-34*siegeBack({...u,pos:p},t)/u.men-at.c*.3;if(!bestMove||v>bestMove.v)bestMove={v,p,t}}}
-    for(const [q,f] of Object.entries(W.fac))if(foeSide(f.s,u.s)&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:20,투석대:24,막사:13,성채:9,태고대:14,진:11})[f.k]||4;if(!bestMove||v-away>bestMove.v)bestMove={v:v-away,p,work:+q}}
+    for(const [q,f] of Object.entries(W.fac))if(workFoe(f,u.s)&&f.k!=='함정'&&hexFar(p,+q)===1){const v=({궁노대:20,투석대:24,막사:13,성채:9,태고대:14,진:11})[f.k]||4;if(!bestMove||v-away>bestMove.v)bestMove={v:v-away,p,work:+q}}
   }
   if(plot&&(!bestMove||plot[0]>bestMove.v))return warPlot(u,plot[2],plot[1])
   if(bestMove&&bestMove.v>3){
@@ -138,14 +138,14 @@ function landThink(u){
     if(!u.cmd&&hostile&&hexFar(u.pos,goal)<5&&forceOf(u.s).gold>600&&maybe(.12)){const k=anyOf(['태고대','진','궁노대','막사']),p=hexNear[u.pos].find(p=>workOk(u,p,k)&&W.g[p]!=='d');if(p!==undefined)return warBuild(u,p,k)}
     let to=u.pos;for(const [p,at] of range)if(!at.busy&&!W.fires[p]&&dist[p]<dist[to]-.01)to=p
     if(to!==u.pos){show.push(...warWalk(u,warPath(range,to)));if(u.men&&u.pos===goal){landEnter(u);show.push(['enter',u])}}
-    else if(range.size<4){const wall=hexNear[u.pos].find(p=>solidWork(workAt(p))&&foeSide(workAt(p).s,u.s));if(wall!==undefined)hitWork(u,wall,show)}
+    else if(range.size<4){const wall=hexNear[u.pos].find(p=>solidWork(workAt(p))&&workFoe(workAt(p),u.s));if(wall!==undefined)hitWork(u,wall,show)}
   }
   return show
 }
 // A garrison that sees the enemy at the gate may ride out to meet them.
 function landSorties(){
   const L=state.life
-  for(let t=0;t<48;t++){
+  for(let t=0;t<lifeTowns.length;t++){
     const T=L.towns[t];if(T.f<0||T.men<2600)continue
     if(T.f===myForce()&&(isLord()||t===herePlace()&&!manOf(lead).out))continue
     const near=W.units.filter(u=>u.men>0&&u.goal===t&&foeSide(u.s,T.f)&&hexFar(u.pos,landTowns[t])<=4);if(!near.length)continue
@@ -155,7 +155,7 @@ function landSorties(){
 }
 // The turn of ten days: burning, building, eating, healing.
 function landDawn(){
-  const show=[],L=state.life;workDawn(show)
+  const show=[],L=state.life;homeOwner();workDawn(show)
   for(const [k,left] of Object.entries(W.fires)){
     const p=+k,u=wAt(p);if(u)show.push(['hit',null,u,warWound(u,u.men*.055,null,5)])
     const f=workAt(p);if(solidWork(f)){f.hp-=130;if(f.hp<=0)delete W.fac[p]}
@@ -164,10 +164,10 @@ function landDawn(){
     for(let d=0;d<6;d++){const q=hexStep(p,d);if(q<0)continue;const c=W.g[q],gap=Math.min((d-W.wind[0]+6)%6,(W.wind[0]-d+6)%6);if(['화종','화구'].includes(workAt(q)?.k)){if(maybe(.55))burst(q,null,show);continue}if('.fhd'.includes(c)&&!W.fires[q]&&maybe((gap?gap===1?.06:0:.15)*W.wind[1]*(c==='f'?1.7:.7)))W.fires[q]=3}
   }
   for(const u of W.units){if(!u.men)continue;if(!nearWork(u,'막사')&&!nearWork(u,'성채'))u.food--;u.mo=clamp(u.mo+(u.food>0?u.mo<100?4+(uHas(u,'교련')?1:0):0:-16),0,120);if(u.food<=0){u.men=Math.round(u.men*.9);if(u.men<100)u.men=0}if(uHas(u,'의술')&&u.men<u.max)u.men=Math.min(u.max,u.men+Math.round((u.max-u.men)*.06))}
-  for(let t=0;t<48;t++){const T=L.towns[t],max=cityMax(t);cityHp(t);if(T.hot>0)T.hot--;else T.hp=Math.min(max,T.hp+max*.09)
+  for(let t=0;t<lifeTowns.length;t++){const T=L.towns[t],max=cityMax(t);cityHp(t);if(T.hot>0)T.hot--;else T.hp=Math.min(max,T.hp+max*.09)
     // Arrows from the wall on whoever camps beneath it.
     if(T.f>=0)for(const u of W.units)if(u.men&&foeSide(u.s,T.f)&&hexFar(u.pos,landTowns[t])===1)show.push(['hit',null,u,warWound(u,40+T.men/70+T.craft*.8,null,1)])}
-  for(const [p,f] of Object.entries(W.fac)){f.age=(f.age||0)+1;if(f.age>(['막사','성채'].includes(f.k)?90:18)||!forceOf(f.s)||!townsOf(f.s).length)delete W.fac[p]}
+  for(const [p,f] of Object.entries(W.fac)){f.age=(f.age||0)+1;if(!f.own&&(f.age>(['막사','성채'].includes(f.k)?90:18)||!forceOf(f.s)||!townsOf(f.s).length))delete W.fac[p]}
   W.day++;warSkyTurn();landTidy();landAlarm();return show
 }
 // Word reaches the hero when the enemy stands before their own city.
@@ -184,7 +184,7 @@ function landTravellers(before,carts){
 }
 const landWays=new Map()
 function landWay(a,b){
-  const key=a*48+b;if(landWays.has(key))return landWays.get(key)
+  const key=a*1000+b;if(landWays.has(key))return landWays.get(key)
   const seen=new Map([[a,null]]),line=[a];for(const x of line)for(const y of lifeNear[x])if(!seen.has(y)){seen.set(y,x);line.push(y)}
   const stops=[];for(let k=b;k!==null&&k!==undefined;k=seen.get(k))stops.unshift(k)
   const path=[landTowns[a]];for(let i=1;i<stops.length;i++){const r=lifeRoads.findIndex(([x,y])=>x===stops[i-1]&&y===stops[i]||y===stops[i-1]&&x===stops[i]),leg=lifeRoads[r][0]===stops[i-1]?landRoads[r]:[...landRoads[r]].reverse();path.push(...leg.slice(1))}

@@ -160,7 +160,7 @@ const field3D=(()=>{
     const book=await load();if(broken)return false
     if(stage?.key!==plan.key){
       if(scene)scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!o.material.keep)o.material.dispose()})
-      scene=new T.Scene();pools.clear();shades.clear();flags.clear();land=surveys.get(plan.key)||survey(plan.text,plan.cols,plan.rows,plan);if(plan.country)surveys.set(plan.key,land);stage={...plan,chunks:[],book};setGround();setProps()
+      scene=new T.Scene();pools.clear();shades.clear();flags.clear();land=surveys.get(plan.key)||survey(plan.text,plan.cols,plan.rows,plan);if(plan.country){surveys.clear();surveys.set(plan.key,land)};stage={...plan,chunks:[],book};setGround();setProps()
     }
     host.prepend(canvas);return true
   }
@@ -214,6 +214,7 @@ const field3D=(()=>{
     if(stage.country||stage.cities)for(let s=1;s<4;s++){pool('성'+s,fieldKit.city(s),30,still);pool('먼성'+s,fieldKit.cityFar(s),30,still)}
     if(!stage.country&&!stage.cities){pool('벽',fieldKit.wall(),34,still);pool('문',fieldKit.gate(false),4,still);pool('문열림',fieldKit.gate(true),4,still);pool('본성',fieldKit.castle(),2,still);pool('집',fieldKit.houseRow(),60,still)}
     pool('다리',fieldKit.bridge(),12,still)
+    if(stage.country)for(const k in homeKit)pool(k,homeKit[k](),k==='목책'||k==='성벽'?200:60,still)
     pool('밭',fieldKit.farm(),80,still)
 pool('마을',fieldKit.village(),50,still)
     sprites('blot',4200,blotFrag,{},true,true);stage.blot.renderOrder=1
@@ -266,7 +267,7 @@ pool('마을',fieldKit.village(),50,still)
     for(const s of shades.values())s.geometry.instanceCount=0;stage.blot.geometry.instanceCount=stage.blot.fixed||0;for(const p of pools.values())p.count=0;if(fine&&fineAt===scene)fine.begin(1);if(boats&&fineAt===scene)boats.begin();flagMesh.geometry.instanceCount=0
     const near=(X,Z,r)=>Math.abs(X-lens.x)<lens.far*camera.aspect*.52+r+1&&Z-lens.z>-lens.far*1.25-r&&Z-lens.z<lens.far*.62+r
     stage.near=near;extra?.(near)
-    for(const [key,f] of Object.entries(W.fac)){const [x,y]=hexXY(+key),X=vx(x),Z=vz(y);if(f.k==='함정'&&f.s!==(W.land?myForce():0)||!near(X,Z,1))continue;const grow=f.wait?.62:1,turn=f.k==='화구'||f.k==='토루'&&f.d!==undefined?-[0,60,120,180,240,300][f.d||0]*Math.PI/180+(f.k==='토루'?Math.PI/2:0):0;put(f.k,X,(['토루','함정','화종','화구'].includes(f.k)?land.height(X,Z)-.004:seat(X,Z)-.006),Z,turn,new T.Vector3(.98,.98*grow,.98),paintOf(sideColor(f.s)));if(['막사','성채','진'].includes(f.k))hoist(X+.24,land.height(X,Z)+.02,Z-.2,.85,W.land?heroes[forceOf(f.s).lord].name[0]:f.s?'敵':'我',sideColor(f.s))}
+    for(const [key,f] of Object.entries(W.fac)){const [x,y]=hexXY(+key),X=vx(x),Z=vz(y);if(f.k==='함정'&&f.s!==(W.land?myForce():0)||!near(X,Z,1))continue;if(homeDraw(+key,f,X,Z,put,seat,land,paintOf(sideColor(f.s))))continue;const grow=f.wait?.62:1,turn=f.k==='화구'||f.k==='토루'&&f.d!==undefined?-[0,60,120,180,240,300][f.d||0]*Math.PI/180+(f.k==='토루'?Math.PI/2:0):0;put(f.k,X,(['토루','함정','화종','화구'].includes(f.k)?land.height(X,Z)-.004:seat(X,Z)-.006),Z,turn,new T.Vector3(.98,.98*grow,.98),paintOf(sideColor(f.s)));if(['막사','성채','진'].includes(f.k))hoist(X+.24,land.height(X,Z)+.02,Z-.2,.85,W.land?heroes[forceOf(f.s)?.lord??lead].name[0]:f.s?'敵':'我',sideColor(f.s))}
     if(lens.far<34)for(const [u,v] of warUI.view){if(v.men>0&&near(vx(v.x),vz(v.y),1))regiment(u,v,now)}
     // Fire and its smoke.
     stage.fire.geometry.instanceCount=0;for(const p of Object.keys(W.fires)){const [x,y]=hexXY(+p),X=vx(x),Z=vz(y);if(!near(X,Z,1))continue;for(let i=0;i<13;i++){const a=hash(+p,i)*6.28,r=.05+hash(+p,i+9)*.4,fx=X+Math.cos(a)*r,fz=Z+Math.sin(a)*r;spot(stage.fire,fx,land.height(fx,fz)-.03,fz,.24+hash(+p,i+20)*.26,0,1,.1+hash(+p,i+30))}spot(stage.fire,X,land.height(X,Z)+.25+Math.sin(now/900)*.05,Z,1.25,0,1,-.5-hash(+p,5))}

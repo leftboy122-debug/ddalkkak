@@ -17,7 +17,7 @@ const herePlace=()=>manOf(lead).c
 const hereTown=()=>state.life.towns[herePlace()]
 const myForce=()=>manOf(lead).f
 const forceOf=f=>state.life.forces[f]
-const forceName=f=>f<0?'주인 없음':heroes[forceOf(f).lord].name+'군'
+const forceName=f=>f<0?'주인 없음':forceOf(f).title||heroes[forceOf(f).lord].name+'군'
 const townsOf=f=>state.life.towns.flatMap((t,i)=>t.f===f?[i]:[])
 function st(id,key){
   if(key==='force'||key==='guard')return heroes[id][key]
@@ -75,16 +75,17 @@ function train(key,n){
 }
 // ---------- the world begins ----------
 function readEra(key){
-  const e=lifeEras[key],forces=e.forces.trim().split('\n').map(l=>{const [lord,towns,men='']=l.split('|');return {lord,towns:towns.split(' ').map(lifeTown),men:men.split(' ').filter(Boolean)}})
+  const e=lifeEras[key],forces=e.forces.trim().split('\n').map(l=>{const [lord,towns,men='']=l.split('|');const seat={};return {lord,towns:towns.split(' ').map(lifeTown),men:men.split(' ').filter(Boolean).map(w=>{const [n,at]=w.split('@');if(at)seat[n]=lifeTown(at);return n}),seat}})
   const group=(text,skip=0)=>(text||'').split(',').filter(Boolean).map(g=>{const w=g.split(' ');return {year:skip?+w[0]:0,town:lifeTown(w[skip]),men:w.slice(skip+1)}})
   const free=group(e.free),later=group(e.later,1)
   if(e.all){
     const known=new Set(forces.flatMap(f=>[f.lord,...f.men]))
     for(const id of officerIds){const n=defaults[id].name;if(!known.has(n))free.push({town:nearestTown(meetingPlaces[n]??cityId('낙양')),men:[n]})}
   }
+  if(e.auto)eraFill(e,forces,free,later)
   return {...e,forces,free,later}
 }
-const nearestTown=place=>lifeTowns.map((t,i)=>[i,distanceXY(places[t.place],places[place])]).sort((a,b)=>a[1]-b[1])[0][0]
+const nearestTown=place=>lifeTowns.slice(0,OLD_TOWNS).map((t,i)=>[i,distanceXY(places[t.place],places[place])]).sort((a,b)=>a[1]-b[1])[0][0]
 const eraMen=key=>{const e=readEra(key),out=new Map();for(const f of e.forces){out.set(rosterId(f.lord),{f:f.lord,lord:true});for(const n of f.men)out.set(rosterId(n),{f:f.lord})}for(const g of e.free)for(const n of g.men)out.set(rosterId(n),{f:null,town:g.town});return out}
 const treasured={관우:7,장비:8,여포:9,조조:14,제갈량:13,황충:52,유비:1,조운:21,손견:11,장각:4,화타:19,정보:24,전위:25,서황:26,기령:27}
 function beginLife(era,id,custom){
@@ -94,7 +95,7 @@ function beginLife(era,id,custom){
   state={life:{v:1,era,hero:id,turn:0,later:e.later.map(g=>({year:g.year,town:g.town,men:g.men.map(rosterId)})),forces:[],towns:[],men:{},queue:[],news:[],log:[],fight:null,
       me:{ap:6,fame:{valor:0,letters:0,virtue:0,villain:0},xp:{},plus:{},arts:[],gifts:{명주:1},task:null,wins:0,duels:0,debates:0,errands:0,cities:0,seen:[],band:0,...(custom?{base:custom.base,look:custom.look,woman:custom.woman}:{})}},
     gold:500,rice:0,reserve:0,year:e.year,month:3,chapter:0,seat:lifeTowns[0].place,records:[],treasures:[0],owned:[],deployed:[id],allies:[id],upgrades:{},sworn:[],spouses:[],intro:true,view:'life'}
-  clearCustom()
+  keepsWake();clearCustom()
   if(custom)dressCustom(custom.look,custom.name)
   loadOfficers()
   if(custom)Object.assign(heroes[customId],{name:custom.name,role:custom.role,force:custom.force,guard:custom.guard})
@@ -105,8 +106,10 @@ function beginLife(era,id,custom){
     L.forces.push({lord,color:lifeColors[k%lifeColors.length],gold:900+f.towns.length*350,rice:2500+f.towns.length*1200,pact:{},advisor:null,marshal:null})
     f.towns.forEach((t,i)=>Object.assign(L.towns[t],{f:k,men:(2600+(i?0:2200))*lifeTowns[t].size**.6|0,drill:45}))
     L.men[lord]={c:f.towns[0],f:k,m:3000,l:100}
-    f.men.map(rosterId).forEach((i,n)=>{const best=Math.max(st(i,'force'),st(i,'guard'),st(i,'wit'));L.men[i]={c:f.towns[n%f.towns.length],f:k,m:Math.max(0,(best-70)*45),l:Math.round(roll(66,96))}})
+    f.men.map(rosterId).forEach((i,n)=>{const best=Math.max(st(i,'force'),st(i,'guard'),st(i,'wit'));L.men[i]={c:f.seat[f.men[n]]??f.towns[n%f.towns.length],f:k,m:Math.max(0,(best-70)*45),l:Math.round(roll(66,96))}})
   })
+  for(const [n,k] of Object.entries(e.strong||{}))L.towns[lifeTown(n)].men=Math.round(L.towns[lifeTown(n)].men*k)
+  for(const p of e.pacts||[]){const [a,b,n]=p.split(' '),x=e.forces.findIndex(f=>f.lord===a),y=e.forces.findIndex(f=>f.lord===b);L.forces[x].pact[y]=L.forces[y].pact[x]=+n}
   for(const g of e.free)for(const n of g.men)L.men[rosterId(n)]={c:g.town,f:-1,m:0,l:0}
   if(custom)L.men[customId]={c:custom.town,f:-1,m:0,l:0}
   for(const i of lifeIds())heroes[i].level=clamp(5+Math.round((heroes[i].force+heroes[i].guard-125)/11),3,12)
@@ -130,7 +133,7 @@ const bornArts=id=>{const keep=lead;lead=-1;const a=artsOf(id);lead=keep;return 
 function dressCustom(look,name,id=customId){defaults[id]={name:name||'신장수',role:'창병',level:5,hp:90,force:70,guard:70,move:3};art[id]=art[look];factions[id]='재야'}
 // Invented officers belong to one save only, so the gallery is cleared before another is opened.
 function clearCustom(){if(defaults.length>customId)defaults.length=customId}
-function wakeLife(){clearCustom();if(lead===customId)dressCustom(state.life.me.look,state.heroes?.[customId]?.name);for(const [id,x] of Object.entries(state.life.extra||{}))dressCustom(x.look,state.heroes?.[id]?.name,+id)}
+function wakeLife(){keepsWake();clearCustom();if(lead===customId)dressCustom(state.life.me.look,state.heroes?.[customId]?.name);for(const [id,x] of Object.entries(state.life.extra||{}))dressCustom(x.look,state.heroes?.[id]?.name,+id)}
 const lifeLog=text=>{state.life.log.push({y:state.year,m:state.month,text});if(state.life.log.length>220)state.life.log.splice(1,1)}
 const news=(text,big)=>state.life.news.push({text,big:!!big})
 // ---------- posts ----------
@@ -253,7 +256,7 @@ function forceTurn(f){
   const raids=[]
   for(const from of own){
     const ids=menIn(from,f).filter(i=>i!==lead);if(!ids.length)continue
-    for(const to of lifeNear[from])if(canMarch(from,to)&&(L.towns[to].f>=0||maybe(.22))){
+    for(const to of lifeNear[from])if(canMarch(from,to)&&(L.towns[to].f>=0||maybe(.22))&&!(L.turn<(lifeTowns[to].keep?.calm||0))){
       const men=Math.round(L.towns[from].men*.68);if(men<1200)continue
       const {ratio}=clash(from,to,men,ids);if(ratio>(L.towns[to].f<0?1:1.18))raids.push({from,to,men,ratio:ratio*(L.towns[to].f<0?1.2:1)})
     }
@@ -280,6 +283,7 @@ function passMonth(){
   const order=L.forces.map((_,i)=>i).sort(()=>Math.random()-.5)
   for(const f of order)forceTurn(f)
   for(const T of L.towns){if(T.f<0)T.men=Math.min(3500,T.men+40);T.order=clamp(T.order+(T.order<55?.8:-.3),0,100)}
+  homeMonth()
   // Wanderers wander; the discontented slip away.
   for(const i of lifeIds())if(i!==lead){
     const m=manOf(i)

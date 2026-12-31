@@ -161,6 +161,7 @@ function warWork(g,p,f,now){
   const [x,y]=hexXY(p),c=sideColor(f.s),post=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(x+a,y+b,w,h)}
   g.save();if(f.wait)g.globalAlpha=.55
   if(!['함정','화종','화구'].includes(f.k)){g.fillStyle='#0004';g.beginPath();g.ellipse(x+5,y+15,36,13,0,0,7);g.fill()}
+  homeFlat(g,x,y,f)
   if(f.k==='진'){for(let i=-34;i<=30;i+=9){post(i,-8,7,24,'#7b5128');g.fillStyle='#9a6a38';g.beginPath();g.moveTo(x+i,y-8);g.lineTo(x+i+3.5,y-16);g.lineTo(x+i+7,y-8);g.fill()}post(-36,2,72,4,'#5b3a1b');g.fillStyle=c;g.beginPath();g.moveTo(x-20,y-10);g.lineTo(x,y-36);g.lineTo(x+20,y-10);g.fill();g.fillStyle='#fff3c8';g.beginPath();g.moveTo(x-5,y-10);g.lineTo(x,y-22);g.lineTo(x+5,y-10);g.fill()}
   if(f.k==='태고대'){post(-20,-14,5,30,'#5b3a1b');post(15,-14,5,30,'#5b3a1b');post(-25,-18,50,6,'#7b5128');g.fillStyle='#a02a1a';g.beginPath();g.ellipse(x,y-31,17,15,0,0,7);g.fill();g.fillStyle='#f0dfb4';g.beginPath();g.ellipse(x,y-31,12,10,0,0,7);g.fill();g.fillStyle='#1b1510';g.font='800 12px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('鼓',x,y-30);if(!f.wait){g.strokeStyle=c;g.lineWidth=2;g.globalAlpha=.5-.4*(now/900%1);g.beginPath();g.ellipse(x,y-31,17+now/900%1*18,15+now/900%1*15,0,0,7);g.stroke()}}
   if(f.k==='궁노대'||f.k==='투석대'){for(const a of [-20,14])post(a,-24,6,40,'#5b3a1b');post(-24,-28,48,8,'#8a5d30');post(-24,-8,48,4,'#6d4522');g.fillStyle=c;g.fillRect(x-24,y-32,48,4);g.strokeStyle='#2a1a0c';g.lineWidth=4;if(f.k==='궁노대'){g.beginPath();g.arc(x,y-36,16,Math.PI*1.1,Math.PI*1.9);g.stroke();g.lineWidth=3;g.beginPath();g.moveTo(x,y-28);g.lineTo(x,y-58);g.stroke()}else{g.beginPath();g.moveTo(x-16,y-30);g.lineTo(x+17,y-60);g.stroke();g.fillStyle='#8e8b84';g.beginPath();g.arc(x+19,y-62,8,0,7);g.fill()}}
@@ -286,13 +287,13 @@ function warTap(p){
   const u=wAt(p),s=ui.sel
   if(ui.busy)return
   if(ui.plan){ui.plan=null;ui.stale=true}
-  if(ui.mode){if(ui.spots.includes(p))return warConfirm(p);ui.mode=null;ui.stale=true;return warCard()}
+  if(ui.mode){if(ui.mode.startsWith('home:')){if(ui.spots.includes(p))return homeSet(p,ui.mode.slice(5))}else if(ui.spots.includes(p))return warConfirm(p);ui.mode=null;ui.stale=true;return warCard()}
   if(u&&mineU(u)&&!(s&&s!==u&&W.land&&false))return warPick(u)
   if(s&&!s.acted&&ui.targets.includes(p))return u?warAim(u):W.land&&W.g[p]==='c'?landSiege(s,p):warRam(p)
   if(W.land&&W.g[p]==='c'&&!(s&&ui.range?.has(p)))return landTown(landTownAt(p))
   if(u){ui.info=u;return warCard()}
   if(s&&ui.range?.has(p)&&!ui.range.get(p).busy&&p!==s.pos)return warGo(s,p)
-  const f=workAt(p);if(f&&(f.k!=='함정'||f.s===(W.land?myForce():0)))return warSay(`${W.land?forceName(f.s):f.s?'적':'아군'} ${f.k}${f.max>100?` · 내구 ${Math.max(0,f.hp)} / ${f.max}`:''}${f.wait?' · 내일 완성':''} · ${warWorks[f.k][2]}`)
+  const f=workAt(p);if(W.land&&f?.own&&f.s===myForce()&&!(s&&!s.acted))return homeCard(p);if(f&&(f.k!=='함정'||f.s===(W.land?myForce():0)))return warSay(`${W.land?forceName(f.s):f.s?'적':'아군'} ${f.k}${f.max>100?` · 내구 ${Math.max(0,f.hp)} / ${f.max}`:''}${f.wait?' · 내일 완성':''} · ${(warWorks[f.k]||[,,homeWorks[f.k]?.text])[2]}`)
   if(W.land&&s&&!s.acted)return landFar(s,p)
   if(W.land&&heroShown())return heroAsk(p)
   if(W.g[p]==='g'){ui.info=null;return warSay(W.gates[p]>0?`성문 내구 ${W.gates[p]} / ${W.gateMax}`:'부서진 성문입니다.')}

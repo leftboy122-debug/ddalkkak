@@ -261,6 +261,7 @@ function landDraw(now){
     if(!have)fresh++;g.drawImage(landPiece(i,j,half),i*CHUNK,j*CHUNK,CHUNK+.6,CHUNK+.6)
   }
   const mark=(p,color,m=.94)=>{hexPath(g,...hexXY(p),m);g.fillStyle=color;g.fill()},ring=(p,color,l=3)=>{hexPath(g,...hexXY(p),.93);g.strokeStyle=color;g.lineWidth=l;g.stroke()}
+  if(ui.mode?.startsWith('home:'))for(const p of ui.spots||[]){mark(p,'#b45cff55');ring(p,'#d59bff')}
   if(ui.sel&&!ui.busy){
     if(!ui.mode){if(ui.range)for(const [p,r] of ui.range)if(!r.busy&&p!==ui.sel.pos){mark(p,'#3d7bff4a');g.globalAlpha=.5;ring(p,'#cfe0ff',1.2);g.globalAlpha=1}for(const p of ui.targets||[]){mark(p,'#ff3a2450');ring(p,'#ff5a3c')}}
     else for(const p of ui.spots||[]){mark(p,'#b45cff55');ring(p,'#d59bff')}
@@ -298,6 +299,8 @@ function landDeploy(F){
 }
 function landHelp(){notice('천하 지도',`<h4>한 장의 천하</h4>모든 세력의 도시와 군세가 이 지도 위에 있습니다. 열흘이 한 순이고, 세 순이 지나면 한 달이 갑니다. 끌어서 옮기고, 두 손가락이나 확대·축소로 크기를 바꿉니다. 오른쪽 아래 작은 지도를 누르면 그곳으로 갑니다.
   <h4>내 영웅</h4>둥근 얼굴 표시가 주인공입니다. 성뿐 아니라 들판·숲·산·바다 어디든 누르면 그곳까지 말과 배로 갑니다. 일곱 칸에 행동력 1쯤 들고, 산과 숲은 더 듭니다. 성 밖에서는 ‘둘러본다’로 뜻밖의 일을 만납니다.
+  <h4>짓기</h4>영웅 카드의 ‘짓는다’를 누르면 둘레 두 칸 안에 논·민가·목책·성벽·궁노대·투석대·막사·함정을 지을 수 있습니다. 행동력 하나가 일손 셋입니다. 벽은 이웃한 벽과 저절로 이어지고, 적은 부수고 나서야 지나갑니다. 논은 9월에 크게 거둡니다.
+  <h4>내 성과 내 나라</h4>성에서 세 칸 넘게 떨어진 들판에 서서 ‘내 성을 쌓는다’를 고르세요(금 800, 행동력 3). 진짜 도시가 되어 군사를 모으고 출진하며, 재야라면 그 자리에서 나라를 세웁니다. 둘레에 논을 늘리면 성을 두 번 넓힐 수 있습니다.
   <h4>출진</h4>우리 도시를 누르고 출진을 고르거나 관청에서 명합니다. ‘내가 이끈다’를 고르면 주인공도 함께 나가고, ‘보내고 지휘한다’를 고르면 성에 남아 명령만 내립니다.
   <h4>행군</h4>부대를 누르면 푸른 칸이 이번 순에 갈 수 있는 곳입니다. 행선지를 정해 두면 ‘다음 순’마다 스스로 나아가 싸웁니다. 길은 빠르고, 숲과 언덕과 강은 느립니다. 산과 바다는 지나갈 수 없습니다.
   <h4>군량</h4>부대는 군량을 싣고 나갑니다. 다 떨어지면 기력과 병사가 줄어드니 그 전에 우리 도시로 들어가세요.

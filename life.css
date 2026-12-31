@@ -175,3 +175,9 @@
 #landLog{position:absolute;left:10px;bottom:10px;width:min(330px,40%);background:#10171bd0;border:1px solid #7d8f8f;padding:4px 9px;z-index:2;pointer-events:none}#landLog p{margin:0;font-size:12.5px;line-height:1.55;color:#cfe6b4}
 #landWait{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:#1a2328;color:#f0e4c2;font:800 20px var(--serif)}
 @media(max-width:700px),(max-height:480px){#landSide,#landLog{display:none}#landRound{width:104px;height:104px;right:6px;bottom:6px}}
+
+.eraTabs{margin:10px 0 4px}.eraTabs button{flex:1}#eraNote{margin:4px 0 8px;font-size:13px;color:#5b4a34}
+.lifeTale{margin:0 0 10px;padding:10px 12px;border-left:4px solid #a8742c;background:#f6efdd;color:#3a2a18;line-height:1.65}.lifeTale b{display:block;margin-bottom:2px;color:#7a2c14}
+.homeKinds button{min-width:92px}
+.warArts.homeKinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:4px;flex:1.6}
+.warArts.homeKinds button{min-width:0;min-height:42px;padding:4px 7px}.warArts.homeKinds b{font-size:14px}.warArts.homeKinds small{font-size:10.5px;white-space:nowrap}

@@ -11,7 +11,7 @@ const lifeSaves=()=>{const data=readSave(lifeKey);return data?.life?[{id:+Object
 const lifeFace=s=>s.id===customId?art[s.data.life.me.look]:s.data.heroes?.[s.id]?.picture||art[s.id]
 function lifeDescription(id,data){
   const m=data.life.men[id]
-  return `${data.heroes?.[id]?.name||defaults[id]?.name} · 장수제 · ${data.year}년 ${data.month}월 · ${lifeTowns[m.c].name}${data.battle||data.life.war?' · 전투 중':''}`
+  return `${data.heroes?.[id]?.name||defaults[id]?.name} · 장수제 · ${data.year}년 ${data.month}월 · ${m.c<OLD_TOWNS?lifeTowns[m.c].name:data.life.keeps?.[m.c-OLD_TOWNS]?.name||'새 성'}${data.battle||data.life.war?' · 전투 중':''}`
 }
 // ---------- a small vocabulary for windows ----------
 const sayBox=(id,text,extra='')=>`<div class="lifeSay"><img src="${typeof id==='number'?face(id):id}" alt=""><div>${typeof id==='number'?`<b>${castName(id)||''}</b>`:''}<p>${text}</p>${extra}</div></div>`
@@ -37,10 +37,12 @@ function lifeEraMenu(){
   const save=lifeSaves()[0]
   panel('장수제 · 시대 고르기',`<p>한 달마다 행동력을 써서 일하고, 배우고, 사람을 만납니다. 석 달마다 평정에서 임무를 받습니다. 천하는 스스로 움직입니다.</p>
     ${save?`<button class="plan" id="lifeResume">이어하기<small>${lifeDescription(save.id,save.data)}</small></button>`:''}
-    <div class="lifeEras">${Object.entries(lifeEras).map(([k,e])=>`<button class="plan" data-era="${k}"><b>${e.name}</b> <em>${e.when}</em><small>${e.about}<br>고를 수 있는 장수 ${eraMen(k).size}명</small></button>`).join('')}</div>`)
+    <div class="modes eraTabs" role="tablist"><button data-shelf="0" role="tab">사실 시나리오 <b>${eraShelf(false).length}</b></button><button data-shelf="1" role="tab">가상 시나리오 <b>${eraShelf(true).length}</b></button></div><p id="eraNote"></p><div class="lifeEras" id="eraList"></div>`)
   if(save)$('#lifeResume').onclick=()=>openSave(save)
-  for(const b of document.querySelectorAll('[data-era]'))b.onclick=()=>lifePeople(b.dataset.era)
+  const shelf=n=>{eraTab=n;for(const b of document.querySelectorAll('[data-shelf]')){const on=+b.dataset.shelf===n;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}$('#eraNote').textContent=n?'그날의 바람이 다르게 불었다면. 역사가 갈라진 자리에서 시작합니다.':'역사에 적힌 그해의 세력과 장수로 시작합니다.';$('#eraList').innerHTML=eraShelf(!!n).map(k=>{const e=lifeEras[k];return `<button class="plan" data-era="${k}"><b>${e.name}</b> <em>${e.when}</em><small>${e.about}<br>고를 수 있는 장수 ${eraMen(k).size}명</small></button>`}).join('');for(const b of document.querySelectorAll('[data-era]'))b.onclick=()=>lifePeople(b.dataset.era)}
+  for(const b of document.querySelectorAll('[data-shelf]'))b.onclick=()=>shelf(+b.dataset.shelf);shelf(eraTab)
 }
+let eraTab=0
 const lifeStart=(era,go)=>readSave(lifeKey)?.life?notice('새 인생을 시작할까요?','장수제의 자동 저장 기록을 새 이야기로 바꿉니다. 직접 저장한 기록은 유지됩니다.','시작',go):go()
 function lifePeople(era){
   const e=lifeEras[era],men=eraMen(era),ids=[...men.keys()]
@@ -48,7 +50,7 @@ function lifePeople(era){
   const stat=(id,k)=>k==='force'||k==='guard'?defaults[id][k]:lifeStats[defaults[id].name][{wit:0,rule:1,charm:2}[k]]
   const total=id=>Object.keys(lifeStat).reduce((s,k)=>s+stat(id,k),0)
   const lords=[...new Set([...men.values()].map(m=>m.f).filter(Boolean))]
-  panel(`${e.name} · 인물 고르기`,`<div class="modes"><button id="eraBack">시대 다시 고르기</button><button id="makeOwn" class="on">새 장수 만들기</button></div>
+  panel(`${e.name} · 인물 고르기`,`${e.tale?`<p class="lifeTale">${e.tale}</p>`:''}<div class="modes"><button id="eraBack">시대 다시 고르기</button><button id="makeOwn" class="on">새 장수 만들기</button></div>
     <div class="lifeFilter"><input id="lifeFind" type="search" placeholder="이름 검색" aria-label="이름 검색">
       <select id="lifeSide" aria-label="소속"><option value="">모든 소속</option><option value="lord">군주만</option><option value="free">재야만</option>${lords.map(n=>`<option value="${n}">${n}군</option>`).join('')}</select>
       <select id="lifeSort" aria-label="정렬"><option value="fame">종합 순</option>${Object.entries(lifeStat).map(([k,n])=>`<option value="${k}">${n} 순</option>`).join('')}</select></div>
@@ -81,7 +83,7 @@ function lifeMaker(era,add){
       <label>성별 <select id="makerSex"><option value="m">남</option><option value="f">여</option></select></label>
       <label>병종 <select id="makerRole">${Object.keys(classes).map(r=>`<option ${r==='창병'?'selected':''}>${r}</option>`).join('')}</select></label>
       <label>특기 <select id="makerArt">${Object.entries(lifeArts).map(([n,a])=>`<option value="${n}">${n} · ${a[0]}</option>`).join('')}</select></label>
-      <label>시작 도시 <select id="makerTown">${lifeTowns.map((t,i)=>`<option value="${i}" ${t.name==='낙양'?'selected':''}>${t.name}</option>`).join('')}</select></label></div></div>
+      <label>시작 도시 <select id="makerTown">${lifeTowns.slice(0,OLD_TOWNS).map((t,i)=>`<option value="${i}" ${t.name==='낙양'?'selected':''}>${t.name}</option>`).join('')}</select></label></div></div>
     <p id="makerLeft" role="status"></p><div id="makerStats">${Object.entries(lifeStat).map(([k,n])=>`<label>${n}<input type="range" min="30" max="98" data-k="${k}"><b></b></label>`).join('')}</div>
     <h4>얼굴</h4><div id="makerFaces">${looks.map(i=>`<button data-look="${i}"><img loading="lazy" src="${art[i]}" alt="${defaults[i]?.name||npcNames[i]}"></button>`).join('')}</div>
     <button class="primary" id="makerGo">${add?'천하에 추가':'재야에서 시작'}</button>`)
@@ -129,10 +131,11 @@ function renderLife(){
       <div class="lifeDate"><b>${state.year}년 ${state.month}월</b><small aria-label="행동력 ${me.ap}">행동력 <i>${ap}</i></small></div>
       <div class="lifeGold"><small>금</small><b>${state.gold.toLocaleString('ko')}</b></div>
       <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>천하</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeEdit">${toolIcon('scroll')}<span>에디터</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
-    <div class="lifeStage">${`<div class="lifeCity"><img class="lifeSet" src="assets/iso-city.webp" alt="">
+    <div class="lifeStage">${`<div class="lifeCity"><img class="lifeSet" src="assets/iso-city.webp" alt=""><canvas class="lifeSet" id="lifeFolks" role="img" aria-label="거리를 오가는 사람들"></canvas>
       <div class="lifePlate"><b>${townName(t)}</b><span>${forceDot(T.f)}${forceName(T.f)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</span><small>병력 ${T.men.toLocaleString('ko')} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</small></div>
       ${lifeSpots.map(([k,n,d,x,y])=>`<button class="lifeSpot" data-spot="${k}" style="left:${x}%;top:${y}%"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}</div>
     <div class="lifeFoot">${task}<button id="lifeNext" class="primary">다음 달 ›</button></div>`
+  townFolk_.start($('#lifeFolks'),t)
   $('#lifeMe').onclick=()=>lifeSheet(lead)
   $('#lifeMap').onclick=()=>openLand(landTowns[herePlace()])
   $('#lifeFolk').onclick=()=>lifeFolk()
@@ -173,7 +176,7 @@ function nextLifeCard(){
   const cards={
     start(){
       const s=statusOf(lead)
-      lifeAsk(`${heroes[lead].name}의 이야기`,sayBox(lead,`${state.year}년 봄, ${townName(herePlace())}. ${s==='재야'?'주인 없는 몸이라 갈 수 있는 길이 많다.':s==='군주'?'깃발 아래 모인 얼굴들이 첫 명을 기다린다.':forceName(myForce())+'의 말석에서 하루가 시작된다.'}`)+`<ul class="lifeTips"><li>한 달에 행동력만큼 움직입니다. 화면 위 ● 표시가 남은 행동력입니다.</li><li>관청에서 일하면 공적이 쌓이고 품계가 오릅니다. 높은 품계에서는 태수와 도독이 됩니다.</li><li>저택가에서 장수를 찾아가 친해지면 특기를 배우고, 의형제와 배필을 맺고, 뒷날 함께 거병합니다.</li><li>석 달마다 평정이 열립니다. 그 밖의 시간은 마음대로 쓰세요.</li></ul>`,[['시작한다','',next]],true)
+      lifeAsk(`${heroes[lead].name}의 이야기`,(lifeEras[L.era]?.tale?`<p class="lifeTale"><b>${lifeEras[L.era].name}</b>${lifeEras[L.era].tale}</p>`:'')+sayBox(lead,`${state.year}년 봄, ${townName(herePlace())}. ${s==='재야'?'주인 없는 몸이라 갈 수 있는 길이 많다.':s==='군주'?'깃발 아래 모인 얼굴들이 첫 명을 기다린다.':forceName(myForce())+'의 말석에서 하루가 시작된다.'}`)+`<ul class="lifeTips"><li>한 달에 행동력만큼 움직입니다. 화면 위 ● 표시가 남은 행동력입니다.</li><li>관청에서 일하면 공적이 쌓이고 품계가 오릅니다. 높은 품계에서는 태수와 도독이 됩니다.</li><li>저택가에서 장수를 찾아가 친해지면 특기를 배우고, 의형제와 배필을 맺고, 뒷날 함께 거병합니다.</li><li>석 달마다 평정이 열립니다. 그 밖의 시간은 마음대로 쓰세요.</li></ul>`,[['시작한다','',next]],true)
     },
     note(){lifeDone(q.title,`<p>${q.text}</p><p class="gain">${q.gain||''}</p>`,next)},
     rank(){lifeLog(`${lifeRanks[q.rank]} ${lifeRankNames[q.rank]}에 오르다.`);lifeDone('승진',sayBox(isLord()?lead:forceOf(myForce())?.lord??lead,`그대를 ${lifeRanks[q.rank]} ${lifeRankNames[q.rank]}에 봉한다.`)+`<p class="gain">녹봉이 오르고${q.rank===2?', 이제 도시의 태수를 맡을 수 있습니다':q.rank===4||q.rank===7?', 달마다 행동력이 하나 늘었습니다':' 맡을 수 있는 일이 넓어졌습니다'}.</p>`,next)},
@@ -547,7 +550,7 @@ function lifeTownCard(t){
   const T=state.life.towns[t],here=t===herePlace()&&heroField()===null,men=menIn(t),n=heroNeed(t),path=here?[]:routeTo(t)
   lifeAsk(townName(t),`<p>${forceDot(T.f)}<b>${forceName(T.f)}</b> · 내구 ${landTough(t)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</p><p>병력 ${T.men.toLocaleString('ko')} · 훈련 ${Math.round(T.drill)} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 기술 ${Math.round(T.craft)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</p><p>머무는 장수 ${men.length}명${men.length?': '+men.slice(0,12).map(i=>heroes[i].name).join(' · ')+(men.length>12?' …':''):''}</p>`,[
     here?['도시로 들어간다','',()=>{state.life.view='city';$('#panel').close();closeWar();openLife()},!!manOf(lead).out]:['이곳으로 간다',`${n?apTag(n):'행동력을 쓰지 않습니다'} · ${path.map(townName).join(' → ')}`,()=>heroSetOut(t),state.life.me.ap<n||!!manOf(lead).out],
-    ...(commands(t)?[[here?'출진한다':'이 도시에 출진을 명한다','군사를 이끌고 성문을 나섭니다',()=>lifeMarch(t)]]:[])])
+    ...(commands(t)?[[here?'출진한다':'이 도시에 출진을 명한다','군사를 이끌고 성문을 나섭니다',()=>lifeMarch(t)]]:[]),...keepOptions(t)])
 }
 function lifeGate(){
   lifeAsk(`${townName(herePlace())} 성문`,`<img class="lifeScene" src="assets/top-wall.webp" alt=""><p>어디로 떠납니까? 먼 도시는 지도에서 고를 수 있습니다.</p>`,[...lifeNear[herePlace()].map(n=>[`${forceDot(state.life.towns[n].f)}${townName(n)}`,`${forceName(state.life.towns[n].f)} · 머무는 장수 ${menIn(n).length}명 · ${travelCost(n)?apTag(travelCost(n)):'행동력을 쓰지 않습니다'}`,()=>heroSetOut(n),state.life.me.ap<travelCost(n)]),['지도를 편다','천하 지도에서 고릅니다',()=>{$('#panel').close();openLand(landTowns[herePlace()])}]])

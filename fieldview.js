@@ -1,11 +1,12 @@
 // Eye, plates and frame of the 3D field: what is laid over the ground, shared by the country and the arena.
 let landFar_=9.5
-const stageKey=()=>W.land?'country':'arena'+W.F.to+W.g
+const landKey=()=>'country'+(state.life.keeps||[]).map(k=>k.p).join('.')
+const stageKey=()=>W.land?landKey():'arena'+W.F.to+W.g
 const landLoading=on=>{let e=$('#landWait');if(on&&!e){e=document.createElement('div');e.id='landWait';e.textContent='산과 강을 펼치는 중…';$('#landView')?.append(e)}else if(!on)e?.remove()}
 async function openStage(ui){
   if(field3D.broken)return false
   let plan
-  if(W.land)plan={key:'country',country:true,text:landText,cols:LC,rows:LR,pad:3,rivers:landRivers.map(r=>r.map(([x,y])=>[field3D.vx(x),field3D.vz(y+48)])),roads:landRoads.map(r=>r.map(p=>{const [x,y]=hexXY(p);return [field3D.vx(x),field3D.vz(y)]})),tintBox:[0,field3D.vz(48),field3D.vx(5600),5200/HXR*.8660254]}
+  if(W.land)plan={key:landKey(),country:true,text:landText,cols:LC,rows:LR,pad:3,rivers:landRivers.map(r=>r.map(([x,y])=>[field3D.vx(x),field3D.vz(y+48)])),roads:landRoads.map(r=>r.map(p=>{const [x,y]=hexXY(p);return [field3D.vx(x),field3D.vz(y)]})),tintBox:[0,field3D.vz(48),field3D.vx(5600),5200/HXR*.8660254]}
   else{
     // The arena borrows the same markup: a view, an overlay and hands.
     const at=p=>{const [x,y]=hexXY(p);return [field3D.vx(x),field3D.vz(y)]},wet=[...W.g].flatMap((c,p)=>'rb'.includes(c)?[p]:[]),line=wet.length?[[-11,at(wet[0])[1]-1.2],[-5,at(wet[0])[1]+.4],...wet.map(at).map(([x,z],i)=>[x,z+Math.sin(i*1.1)*.1]),[16,at(wet[0])[1]-.5],[23,at(wet[0])[1]+1]]:null
@@ -50,7 +51,7 @@ function bridgeTurn(p){if(turnOf.has(p))return turnOf.get(p);let a=0;for(const r
 let landExtra=null
 function countryThings(now){return near=>{
   const F=field3D,L=state.life,at=p=>{const [x,y]=hexXY(p);return [F.vx(x),F.vz(y)]},ground=(x,z)=>F.land.height(x,z)
-  landExtra??={farms:landTowns.flatMap((c,t)=>hexNear[c].filter(p=>'.'.includes(landText[p])).map((p,i)=>[p,(p*7+t)%5<3?'밭':'마을',((p*13)%7-3)*.09])),bridges:[...landText].flatMap((c,p)=>c==='b'?[p]:[])}
+  landExtra??={farms:landTowns.slice(0,OLD_TOWNS).flatMap((c,t)=>hexNear[c].filter(p=>'.'.includes(landText[p])).map((p,i)=>[p,(p*7+t)%5<3?'밭':'마을',((p*13)%7-3)*.09])),bridges:[...landText].flatMap((c,p)=>c==='b'?[p]:[])}
   if(F.lens.far<34){for(const [p,k,a] of landExtra.farms){const [x,z]=at(p);if(near(x,z,1)&&!wAt(p)&&!workAt(p)&&!W.fires[p])F.put(k,x,F.seat(x,z,.28)-.002,z,a,1,null)}
     for(const p of landExtra.bridges){const [x,z]=at(p);if(near(x,z,1))F.put('다리',x,.02,z,bridgeTurn(p),1.05,null)}}
   landTowns.forEach((p,t)=>{const [x,z]=at(p);if(!near(x,z,1.5))return;const T=L.towns[t],s=lifeTowns[t].size,h=ground(x,z),far=Math.max(1,F.lens.far/20);F.put((F.lens.far>19?'먼성':'성')+s,x,h,z,0,1.04*Math.min(1.9,far),F.paint(T.f<0?'#8b8b85':forceOf(T.f).color));if(T.f>=0)F.hoist(x+[0,.2,.23,.26][s]*Math.min(1.9,far),h+.14,z+[0,.385,.475,.56][s]*Math.min(1.9,far),1.02*Math.min(1.9,far),heroes[forceOf(T.f).lord].name[0],forceOf(T.f).color)
@@ -117,6 +118,7 @@ let markKey=''
 function stageMarks(ui){
   const cells=[],key=[ui.sel?.pos,ui.sel?.goal,ui.mode,ui.busy,ui.range?.size,ui.targets?.length,ui.spots?.length,ui.sel?.moved,W.day,ui.plan?.path.at(-1)].join();if(key===markKey&&ui.marked)return;markKey=key;ui.marked=true
   if(ui.plan){for(const p of ui.plan.path)cells.push([p,[250,214,90,60]]);cells.push([ui.plan.path.at(-1),[250,214,90,190]])}
+  if(ui.mode?.startsWith('home:'))for(const p of ui.spots||[])cells.push([p,[170,92,230,170]])
   if(ui.sel&&!ui.busy){
     if(!ui.mode){if(ui.range)for(const [p,r] of ui.range)if(!r.busy&&p!==ui.sel.pos)cells.push([p,[70,130,235,120]]);for(const p of ui.targets||[])cells.push([p,[226,62,38,190]])}
     else for(const p of ui.spots||[])cells.push([p,[170,92,230,170]])
