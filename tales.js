@@ -63,7 +63,7 @@ function beginTale(id,side){
 function taleList(){
   const done=talesDone()
   panel('시나리오 · 이름난 전투',`<p>한 전쟁을 골라 어느 쪽 깃발 아래 설지 정합니다. 진영마다 이야기와 결말이 다릅니다.</p>
-    <div class="taleList">${Object.entries(tales).map(([id,t])=>{const n=Object.keys(t.sides).filter(s=>done[id+'.'+s]).length;return `<button class="taleCard" data-tale="${id}"><img loading="lazy" alt="" src="assets/${filmCovers.has(id)?'film/cover-'+id:'set-'+t.cover}.webp">${n?`<em>${n===2?'양편 완결':'한편 완결'}</em>`:''}<span>${t.name}<small>${t.when}</small></span></button>`}).join('')}</div>`)
+    <div class="taleList">${Object.entries(tales).map(([id,t])=>{const n=Object.keys(t.sides).filter(s=>done[id+'.'+s]).length;return `<button class="taleCard" data-tale="${id}"><img loading="lazy" alt="" src="assets/${filmCovers.has(id)?'film/cover-'+id+'.webp?2':'set-'+t.cover+'.webp'}">${n?`<em>${n===2?'양편 완결':'한편 완결'}</em>`:''}<span>${t.name}<small>${t.when}</small></span></button>`}).join('')}</div>`)
   for(const b of document.querySelectorAll('[data-tale]'))b.onclick=()=>taleSides(b.dataset.tale)
 }
 function taleSides(id){
@@ -125,7 +125,7 @@ async function taleEvent(){
 }
 function initTales(){
   // The films follow quietly once the game itself is safe on the device.
-  navigator.serviceWorker?.ready.then(r=>setTimeout(()=>r.active?.postMessage({films:[...cityAlbum(),...filmPlates].flatMap(k=>k.startsWith('./')?[k]:[`./assets/film/${k}.webp`,`./assets/film/${k}-m.webp`]).concat([...filmCovers].map(id=>`./assets/film/cover-${id}.webp`))}),9000)).catch(()=>{})
+  navigator.serviceWorker?.ready.then(r=>setTimeout(()=>r.active?.postMessage({films:[...suitPaint.album(),...cityAlbum(),...filmPlates].flatMap(k=>k.startsWith('./')?[k]:[`./assets/film/${k}.webp?2`,`./assets/film/${k}-m.webp?2`]).concat([...filmCovers].map(id=>`./assets/film/cover-${id}.webp?2`))}),9000)).catch(()=>{})
   $('#newGame').insertAdjacentHTML('afterend','<button id="taleMode">시나리오</button>')
   $('#taleMode').onclick=taleList
 }

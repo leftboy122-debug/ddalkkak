@@ -382,6 +382,8 @@ const Workshop=(()=>{
     const g=tailor(id,mounted,plain),A=g.attributes,p=A.position,b=A.skinIndex,w=A.skinWeight,hip=hipOf(id),k=LONG(mounted),up=(hip-ANKLE)*(k-1),horse=new Set(['horse','mane','tail','thFL','knFL','thFR','knFR','thBL','knBL','thBR','knBR'].map(n=>B[n])),arms=new Set([B.armL,B.armR,B.elbowL,B.elbowR])
     const slim=suits[id].woman?.03:suits[id].body==='heavy'?.105:.085
     const J=joints[suits[id].woman?'woman':suits[id].body||'man'],N=A.normal,fist=[J['lowerarm01.L'][0]-.022,J['wrist.L'][1]-.088,J['lowerarm01.L'][2]+.022]
+    // Trousers stay well inside a lady's gown.
+    if(suits[id].woman&&suits[id].robe)for(let i=0;i<p.count;i++){const b0=b.getX(i);if(A.uvl.getZ(i)===6&&[B.legL,B.legR,B.shinL,B.shinR].includes(b0)&&p.getY(i)>.35){const c=(b0===B.legL||b0===B.shinL?1:-1)*.085;p.setX(i,c+(p.getX(i)-c)*.72);p.setZ(i,p.getZ(i)*.72)}}
     // The thumb closes over the shaft instead of pointing past it.
     for(let i=0;i<p.count;i++){
       if(A.uvl.getZ(i)!==HAND)continue
@@ -764,12 +766,12 @@ const Workshop=(()=>{
         },look,B.body,{uv:(u,v)=>[v*(o.robe&&!o.woman&&s<0?2.6:5)*(o.hero||o.trim?.62:1),u*.98]})
       }
     }
-    function drape({top,hem,off,flare,look,folds=9,amp=.02,from=0,to=TAU,cols=44,rows=12,tile,shade,z=0,bind=fall}){
+    function drape({top,hem,off,flare,look,folds=9,amp=.02,from=0,to=TAU,cols=44,rows=12,tile,shade,z=0,bind=fall,low=.82}){
       const whole=to-from>TAU-.01
       surface(cols,rows,(u,v)=>{
         const a=from+u*(to-from),y=mix(top,hem,v),t=ease(0,1,v*.9+.1*v*v)
         const waist=girth(body,a,top)+off,hip=girth(body,a,max(.8,y))+off
-        const open=hypot(flare[0]*sin(a),flare[1]*cos(a)),r=max(y>.82?hip:0,mix(waist,open,t))
+        const open=hypot(flare[0]*sin(a),flare[1]*cos(a)),r=max(y>low?hip:0,mix(waist,open,t))
         const pleat=amp*(.25+.75*t)*v*(cos(a*folds+.6*sin(a*3))+.45*cos(a*folds*1.7+1.3+v))
         return [(r+pleat)*sin(a),y+.008*v*cos(a*3),(r+pleat)*cos(a)+z*v]
       },look,bind,{closed:whole,tile:tile||[4,1.6],shade:shade||((u,v)=>.78+.24*v)})
@@ -777,7 +779,7 @@ const Workshop=(()=>{
     const hemY=mounted?(o.robe?.5:max(.56,o.hem+.1)):o.robe?.045:o.hem
     if(o.robe){
       const coat=o.coat?cloth(o.coat,o.weave||(o.woman?SILK:LINEN),.72):silk,wide=mounted?[.36,.34]:o.woman?[.35,.33]:[.33,.29]
-      drape({top:1.03,hem:hemY,off:.018,flare:[wide[0]-.03,wide[1]-.03],look:cloth(o.under,DRAPE,.8),folds:8,amp:.012,tile:[3,1]})
+      drape({top:1.03,hem:hemY,off:.018,flare:[wide[0]-.03,wide[1]-.03],look:cloth(o.under,DRAPE,.8),folds:8,amp:.012,tile:[3,1],low:o.woman?.96:.82})
       drape({top:1.06,hem:hemY+(o.woman?.02:.09),off:.026,flare:wide,look:o.woman?{...silk}:coat,folds:o.woman?13:9,amp:o.woman?.022:.017,from:o.woman?0:.22,to:o.woman?TAU:TAU-.22})
       if(!o.woman)for(const s of [-1,1])drape({top:1.06,hem:hemY+.088,off:.0285,flare:[wide[0]+.003,wide[1]+.003],look:o.open?{layer:VINE,dye:o.hero.panel,rough:.55}:braid,folds:9,amp:.017,from:s>0?.2:TAU-.31,to:s>0?.31:TAU-.2,cols:2,uv:1,tile:[1,8]})
       drape({top:hemY+.13,hem:hemY+(o.woman?.018:.088),off:.02,flare:[wide[0]+.002,wide[1]+.002],look:{...braid,layer:TRIM},folds:0,amp:0,cols:2,from:9,to:9})
@@ -1217,10 +1219,10 @@ const Workshop=(()=>{
     map.needsUpdate=true
     const material=new T.MeshStandardMaterial({alphaToCoverage:true,blending:5,blendEquation:100,blendSrc:201,blendDst:200,blendSrcAlpha:201,blendDstAlpha:201,vertexColors:true,side:T.DoubleSide,envMapIntensity:1})
     material.onBeforeCompile=shader=>{
-      shader.uniforms.scans={value:map};shader.uniforms.faces={value:faceMap}
-      shader.vertexShader='attribute vec3 uvl;attribute vec2 finish;varying vec3 vUvl;varying vec2 vFinish;\n'+
-        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvUvl=uvl;vFinish=finish;')
-      shader.fragmentShader='uniform highp sampler2DArray scans;uniform highp sampler2DArray faces;varying vec3 vUvl;varying vec2 vFinish;\nfloat grain;float gilt;float flesh;vec3 pores;float age;\n'+
+      shader.uniforms.scans={value:map};shader.uniforms.suitPages={value:suitPaint.pages()};shader.uniforms.faces={value:faceMap}
+      shader.vertexShader=suitPaint.vertex+'attribute vec3 uvl;attribute vec2 finish;varying vec3 vUvl;varying vec2 vFinish;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvUvl=uvl;vFinish=finish;vWrap=wrap;')
+      shader.fragmentShader=suitPaint.fragment+'uniform highp sampler2DArray scans;uniform highp sampler2DArray faces;varying vec3 vUvl;varying vec2 vFinish;\nfloat grain;float gilt;float flesh;vec3 pores;float age;\n'+
         'float level(vec4 c){return sqrt(dot(c.rgb,vec3(.3,.59,.11)));}\n'+
         shader.fragmentShader.replace('#include <color_fragment>',`
           float layer=floor(vUvl.z+.5);
@@ -1260,7 +1262,7 @@ const Workshop=(()=>{
             diffuseColor.rgb*=vColor*clamp(scan.rgb*2.75,0.,2.4);
             if(layer==16.)diffuseColor.rgb*=mix(vec3(.60,.54,.50),vec3(1.10),smoothstep(.52,.80,grain));
             if(layer==7.||layer==8.||layer==17.||layer==18.){gilt=clamp((1.-scan.a)*1.7,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.30,.115)*(.40+grain),gilt*.88);}
-          }`)
+          }${suitPaint.colour}`)
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(vFinish.x+(.55-grain)*.35*step(.3,vFinish.y)*step(vUvl.z,19.5),.42,gilt)+(layer>19.5&&layer<23.5?(.60-pores.r)*.30+(1.-pores.b)*.25:0.),.05,1.);')
         .replace('#include <metalnessmap_fragment>','float metalnessFactor=vUvl.z>19.5?0.:mix(vFinish.y,.75,gilt);')
         .replace('#include <normal_fragment_maps>',`
@@ -1366,7 +1368,9 @@ const Workshop=(()=>{
   function model(id,mounted=false,geometry){
     const {root,nodes,rest,joint}=skeleton(id,mounted)
     root.updateMatrixWorld(true)
-    const mesh=new T.SkinnedMesh(geometry||dress(id,mounted),materials().material)
+    const cloth=geometry||dress(id,mounted);{const hip=hipOf(id),k=LONG(mounted),top=ANKLE+(hip-ANKLE)*k,flat=y=>y<ANKLE?y:y<top?ANKLE+(y-ANKLE)*LONG(false)/k:y+(hip-ANKLE)*(LONG(false)-k)
+      suitPaint.wear(cloth,id,flat,new Set(['gear','horse','mane','tail','thFL','knFL','thFR','knFR','thBL','knBL','thBR','knBR'].map(n=>B[n])),suits[id].woman&&suits[id].robe?new Set(['person','body','legL','legR','shinL','shinR'].map(n=>B[n])):null)}
+    const mesh=new T.SkinnedMesh(cloth,materials().material)
     mesh.frustumCulled=false
     root.add(mesh)
     mesh.bind(new T.Skeleton(boneNames.map(n=>nodes[n])),new T.Matrix4())

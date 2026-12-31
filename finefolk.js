@@ -25,8 +25,8 @@ const fineCrowd=(()=>{
     for(let i=0;i<8;i++){const s=[0,.18,.34,.46,.53,.68,.84,1][i],t=[0,.14,.26,.35,.43,.6,.8,1][i];shot(24+i,mounted?act('slash',s):full(i%2?'n1':'n1',s));shot(32+i,mounted?act('thrust',t):full('n3',t))}
     for(let i=0;i<4;i++)shot(40+i,()=>{act('hurt',[.08,.24,.5,.9][i])();if(!mounted)m.person.rotation.set(0,0,0)});if(!mounted){m.person.rotation.set(0,0,0);m.person.position.x=m.person.position.z=0}for(let i=0;i<4;i++)shot(44+i,mounted?act('slash',.3):act('raise',.2+i*.22))
     m.root.userData.release();const geo={},take=(a,n)=>{const o=new Float32Array(V*n);keep.forEach((i,k)=>{for(let e=0;e<n;e++)o[k*n+e]=a.getComponent(i,e)});return new T.BufferAttribute(o,n)}
-    for(const [n,k] of [['position',3],['normal',3],['uvl',3],['color',3],['finish',2]])geo[n]=take(A[n],k);const beast=new Set(m.ride?['horse','mane','tail','thFL','knFL','thFR','knFR','thBL','knBL','thBR','knBR'].map(n=>bones.indexOf(m.nodes[n])):[]);geo.dyed=new T.BufferAttribute(Float32Array.from(keep,i=>beast.has(A.skinIndex.getX(i))?0:1),1);geo.vid=new T.BufferAttribute(Float32Array.from(keep,(_,k)=>k),1)
-    const r={geo,index,data,H,V,tri:index.length/3};books.set(key,r);return r
+    for(const [n,k] of [['position',3],['normal',3],['uvl',3],['color',3],['finish',2]])geo[n]=take(A[n],k);const beast=new Set(m.ride?['horse','mane','tail','thFL','knFL','thFR','knFR','thBL','knBL','thBR','knBR'].map(n=>bones.indexOf(m.nodes[n])):[]);geo.dyed=new T.BufferAttribute(Float32Array.from(keep,i=>beast.has(A.skinIndex.getX(i))?0:1),1);geo.vid=new T.BufferAttribute(Float32Array.from(keep,(_,k)=>k),1);const wrap=suitPaint.pick(g,keep)
+    const r={geo,index,data,H,V,wrap,model,tri:index.length/3};books.set(key,r);return r
   }
   const head='uniform highp sampler2D reel;uniform float count;attribute float vid,dyed;attribute vec4 spot,move,look;\nvec3 cell(float f,float k){int i=int(vid+count*(f*2.+k)+.5);return texelFetch(reel,ivec2(i%2048,i/2048),0).xyz;}\nvec3 both(float k){return mix(cell(move.x,k),cell(move.y,k),move.z);}\nmat3 turn(){float a=spot.w,c=cos(a),s=sin(a),t=move.w,ct=cos(t),st=sin(t);return mat3(c,0.,-s,0.,1.,0.,s,0.,c)*mat3(1.,0.,0.,0.,ct,st,0.,-st,ct);}\n'
   const make=(scene,{cap=60,raw=false,shadows=false,gain=1,limit=1e9}={})=>{
@@ -36,16 +36,18 @@ const fineCrowd=(()=>{
       m.onBeforeCompile=s=>{base.onBeforeCompile(s);s.uniforms.reel={value:tex};s.uniforms.count={value:r.V}
         s.vertexShader=head+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
           if(look.x>=0.&&dyed>.5&&uvl.z>3.5&&uvl.z<19.5){float hi=max(vColor.r,max(vColor.g,vColor.b)),lo=min(vColor.r,min(vColor.g,vColor.b)),l=dot(vColor.rgb,vec3(.3,.59,.11));vColor.rgb=mix(vColor.rgb,look.rgb*(.12+2.1*l),.82*smoothstep(.10,.42,(hi-lo)/max(hi,.02)));if(l>.22)vColor.rgb=mix(vColor.rgb,look.rgb*.5+vec3(.05),.55);}`).replace('#include <beginnormal_vertex>','vec3 objectNormal=turn()*both(1.);').replace('#include <begin_vertex>','vec3 transformed=turn()*both(0.)*look.w+spot.xyz;')
-        if(!s.vertexShader.includes('vUvl=uvl'))s.vertexShader=s.vertexShader.replace('vec3 transformed=','vUvl=uvl;vFinish=finish;vec3 transformed=')
+        if(!s.vertexShader.includes('vUvl=uvl'))s.vertexShader=s.vertexShader.replace('vec3 transformed=','vUvl=uvl;vFinish=finish;vWrap=wrap;vec3 transformed=')
+        // Dyed uniforms keep the colours of their house: only faces and hands are painted.
+        s.vertexShader=s.vertexShader.replace('#include <project_vertex>','if(look.x>=0.&&dyed>.5&&uvl.z>3.5&&uvl.z<19.5)vWrap.zw=vec2(0.);\n#include <project_vertex>')
         if(raw)s.fragmentShader=s.fragmentShader.replace(/#include <(colorspace|encodings)_fragment>/,`gl_FragColor.rgb=pow(clamp(gl_FragColor.rgb*${gain.toFixed(2)},0.,1.),vec3(1./2.2));`)}
       return m
     }
     function lot(model,mounted,cell,armed){
-      const key=keyOf(model,mounted,cell,armed);let l=lots.get(key);if(l)return l;if(!books.has(key)){if(budget<1)return null;budget--}
+      const key=keyOf(model,mounted,cell,armed);let l=lots.get(key);if(l){suitPaint.hang(l.g,l.wrap,model);return l}if(!books.has(key)){if(budget<1)return null;budget--}
       const r=record(model,mounted,cell,armed),g=new T.InstancedBufferGeometry(),tex=new T.DataTexture(r.data,W,r.H,T.RGBAFormat,1015);tex.minFilter=tex.magFilter=1003;tex.generateMipmaps=false;tex.needsUpdate=true
-      for(const k in r.geo)g.setAttribute(k,new T.BufferAttribute(r.geo[k].array,r.geo[k].itemSize));g.setIndex(r.index);for(const k of ['spot','move','look'])g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(35048));g.instanceCount=0
+      for(const k in r.geo)g.setAttribute(k,new T.BufferAttribute(r.geo[k].array,r.geo[k].itemSize));suitPaint.hang(g,r.wrap,model);g.setIndex(r.index);for(const k of ['spot','move','look'])g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(35048));g.instanceCount=0
       const mesh=new T.Mesh(g,cloth(r,tex));mesh.frustumCulled=false;mesh.receiveShadow=shadows;if(shadows){mesh.castShadow=true;const d=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{reel:{value:tex},count:{value:r.V}},vertexShader:head+'void main(){vec3 p=turn()*both(0.)*look.w+spot.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});mesh.customDepthMaterial=d}
-      scene.add(mesh);l={mesh,g,tex,k:0,tri:r.tri};lots.set(key,l);return l
+      scene.add(mesh);l={mesh,g,tex,k:0,tri:r.tri,wrap:r.wrap};lots.set(key,l);return l
     }
     const dye=c=>{if(!c)return null;if(c.isColor)return c.fine??=new T.Color().setRGB(c.r,c.g,c.b,T.SRGBColorSpace);let v=dyes.get(c);if(!v){v=new T.Color(c);dyes.set(c,v)}return v}
     return {begin(records=1){budget=records;all=0;for(const l of lots.values())l.k=0},

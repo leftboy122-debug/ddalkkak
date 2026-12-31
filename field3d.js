@@ -62,7 +62,7 @@ const field3D=(()=>{
         field=mix(field,lum*vec3(1.02,1.22,.62),uBloom*.55);field=mix(field,lum*vec3(.70,1.12,.52),uLush*.62);
         float ripe=ripeAt(vW.z);vec3 gold=lum*mix(vec3(1.42,1.08,.52),vec3(1.34,.92,.46),pn);gold=mix(gold,lum*mix(vec3(1.75,.72,.34),vec3(1.7,1.12,.38),fine),vK.b*.75);field=mix(field,gold,ripe*.62);
         // Wild flowers open in drifts when the eye is near.
-        vec2 q=vW.xz*26.;vec2 id=floor(q);float f=gh(id),near=1.-smoothstep(7.,13.,uFar);float dot_=1.-smoothstep(.16,.30,length(fract(q)-.5+(vec2(gh(id+3.),gh(id+7.))-.5)*.5));float drift=smoothstep(.55,.75,gn(vW.xz*1.9+4.));field=mix(field,f>.66?vec3(.98,.86,.42):f>.33?vec3(.96,.72,.80):vec3(.97,.96,.92),uBloom*near*dot_*drift*step(.35,gh(id+1.))*(1.-vK.g)*.85);}
+        vec2 q=vW.xz*26.;vec2 id=floor(q);float f=gh(id),near=1.-smoothstep(7.,13.,uFar);float dot_=1.-smoothstep(.16,.30,length(fract(q)-.5+(vec2(gh(id+3.),gh(id+7.))-.5)*.5));float drift=smoothstep(.55,.75,gn(vW.xz*1.9+4.));field=mix(field,f>.66?vec3(.98,.86,.42):f>.33?vec3(.96,.72,.80):vec3(.97,.96,.92),uBloom*near*dot_*drift*step(.35,gh(id+1.))*(1.-vK.g)*.42);}
       float r=smoothstep(.22,.72,vK.r*.72+steep*.75);
       vec3 mossy=mix(rk,field*.9,clamp((n.y-.72)*2.4,0.,1.)*.55);
       vec3 c=mix(field,mossy,r);c=mix(c,dirt,vK.g*(1.-r*.8));

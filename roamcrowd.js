@@ -27,9 +27,9 @@ const roamCrowd=(()=>{
     const full=(name,k)=>()=>{act('slash',0)();roamAction.still(m,name,k)};for(let i=0;i<8;i++)shot(14+i,full('n5',[0,.18,.34,.46,.53,.68,.84,1][i]));for(let i=0;i<8;i++)shot(22+i,full('n3',[0,.14,.26,.35,.43,.6,.8,1][i]));for(let i=0;i<4;i++)shot(36+i,full('fly',i/4));for(let i=0;i<4;i++)shot(40+i,()=>{act('hurt',[.08,.24,.5,.9][i])();m.person.rotation.set(0,0,0)});m.person.rotation.set(0,0,0);m.person.position.x=m.person.position.z=0;for(let i=0;i<6;i++)shot(30+i,act('raise',.1+i/7))
     m.root.userData.release()
     const geo=new T.InstancedBufferGeometry(),take=(a,n)=>{const o=new Float32Array(V*n);keep.forEach((i,k)=>{for(let e=0;e<n;e++)o[k*n+e]=a.getComponent(i,e)});return new T.BufferAttribute(o,n)}
-    geo.setAttribute('position',take(src.p,3));geo.setAttribute('normal',take(src.n,3));geo.setAttribute('uvl',take(src.u,3));geo.setAttribute('color',take(src.c,3));geo.setAttribute('finish',take(src.f,2));geo.setAttribute('vid',new T.BufferAttribute(Float32Array.from(keep,(_,k)=>k),1));geo.setIndex(index)
+    geo.setAttribute('position',take(src.p,3));geo.setAttribute('normal',take(src.n,3));geo.setAttribute('uvl',take(src.u,3));geo.setAttribute('color',take(src.c,3));geo.setAttribute('finish',take(src.f,2));geo.setAttribute('vid',new T.BufferAttribute(Float32Array.from(keep,(_,k)=>k),1));geo.setIndex(index);const wrap=suitPaint.pick(g,keep);suitPaint.hang(geo,wrap,model)
     const tex=new T.DataTexture(data,W,H,T.RGBAFormat,1015);tex.minFilter=tex.magFilter=1003;tex.generateMipmaps=false;tex.needsUpdate=true
-    const r={geo,tex,V,tri:index.length/3};recorded.set(key,r);return r
+    const r={geo,tex,V,wrap,tri:index.length/3};recorded.set(key,r);return r
   }
   function clothOf(r){
     const base=Workshop.materials().material,m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,envMapIntensity:.8})
@@ -44,7 +44,7 @@ const roamCrowd=(()=>{
   // One suit, two weights of cloth: close and far.
   function troop(scene,model,max){
     const lots=[[phone?.045:.03,phone?12:24],[phone?.10:.075,max],[phone?.17:.13,max]].map(([cell,n])=>{
-      const r=record(model,cell),g=new T.InstancedBufferGeometry();for(const [k,a] of Object.entries(r.geo.attributes))g.setAttribute(k,a);g.setIndex(r.geo.index)
+      const r=record(model,cell);suitPaint.hang(r.geo,r.wrap,model);const g=new T.InstancedBufferGeometry();for(const [k,a] of Object.entries(r.geo.attributes))g.setAttribute(k,a);g.setIndex(r.geo.index)
       g.setAttribute('spot',new T.InstancedBufferAttribute(new Float32Array(n*4),4));g.setAttribute('move',new T.InstancedBufferAttribute(new Float32Array(n*4),4));g.instanceCount=0
       const mesh=new T.Mesh(g,clothOf(r));mesh.frustumCulled=false;mesh.receiveShadow=!phone;scene.add(mesh);return {mesh,g,n,k:0,tri:r.tri}
     })

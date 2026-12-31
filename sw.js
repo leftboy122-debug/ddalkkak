@@ -1,9 +1,9 @@
-const version = '20.3'
+const version = '21.0'
 const cacheName = 'dowon-v'+version+'-classic'
 const art = ['army','earth','ferry','fort','keep','valley','camp']
 const assets = ['./','./index.html','./chronicle.css','./stage.css','./assets/standard.svg','./brush.woff2','./sessions.js','./actors.js','./atlas.js','./campaign.js','./chronicle.js','./domain.js','./figures.js','./theatre.js','./game.js','./battle.js','./myeongjo.woff2','./app.webmanifest','./icon.png',...art.map(id=>`./assets/${id}.webp`)]
 for(const name of ['ui-stone','ui-silk','ui-fret','ui-tin','ui-hide'])assets.push(`./assets/${name}.webp`)
-assets.push('./three.min.js','./forms.js','./faces.js','./classic.css','./classic.js','./models.js','./ink.js','./realm.js','./endings.js','./music.js','./saga.js','./camp.js')
+assets.push('./three.min.js','./forms.js','./faces.js','./classic.css','./classic.js','./suitpaint.js','./models.js','./ink.js','./realm.js','./endings.js','./music.js','./saga.js','./camp.js')
 // 9.0: the world, its wars, the duel and the family.
 assets.push('./chart.js','./world.js','./cities.js','./sea3d.js','./voyage.js','./voyage.css','./war.js','./scenes.js','./effects.js','./pieces.js','./duel.js','./kin.js')
 // 10.0: the open country; 11.0: sieges, the whole earth and both poles; 12.2: whole-body combat; 13.0: cities and woods modelled in Blender; 14.0: towns of five ranks.
@@ -31,7 +31,7 @@ async function keepFilms(list){
   try{
     const cache=await caches.open(filmCache)
     // Street pictures of an earlier edition make room for the new.
-    if(list.some(p=>p.includes('/assets/city/'))){const keep=new Set(list.map(p=>new URL(p,self.registration.scope).href));for(const r of await cache.keys())if(r.url.includes('/assets/city/')&&!keep.has(r.url))await cache.delete(r)}
+    if(list.some(p=>p.includes('/assets/city/'))){const keep=new Set(list.map(p=>new URL(p,self.registration.scope).href));for(const r of await cache.keys())if(/\/assets\/(city|film|suit)\//.test(r.url)&&!keep.has(r.url))await cache.delete(r)}
     for(const path of list)try{if(!await cache.match(path))await cache.add(path)}catch{}
   }catch{}finally{fetching=false}
 }
@@ -73,7 +73,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return
-  if(/\/assets\/(film|city)\//.test(e.request.url))return e.respondWith(caches.open(filmCache).then(async cache=>{
+  if(/\/assets\/(film|city|suit)\//.test(e.request.url))return e.respondWith(caches.open(filmCache).then(async cache=>{
     const kept=await cache.match(e.request)
     if(kept)return kept
     const answer=await fetch(e.request)
