@@ -131,7 +131,7 @@ function renderLife(){
       <div class="lifeDate"><b>${state.year}년 ${state.month}월</b><small aria-label="행동력 ${me.ap}">행동력 <i>${ap}</i></small></div>
       <div class="lifeGold"><small>금</small><b>${state.gold.toLocaleString('ko')}</b></div>
       <nav class="toolbox"><button id="lifeMap">${toolIcon('map')}<span>천하</span></button><button id="lifeFolk">${toolIcon('helm')}<span>인물</span></button><button id="lifePowers">${toolIcon('flag')}<span>세력</span></button><button id="lifeEdit">${toolIcon('scroll')}<span>에디터</span></button><button id="lifeMenu">${toolIcon('menu')}<span>메뉴</span></button><button id="lifeHelp">${toolIcon('help')}<span>도움말</span></button></nav></div>
-    <div class="lifeStage">${`<div class="lifeCity"><img class="lifeSet" id="lifeScape" src="${cityPicture(t)}" alt=""><canvas class="lifeSet" id="lifeFolks" role="img" aria-label="거리를 오가는 사람들"></canvas>
+    <div class="lifeStage">${`<div class="lifeCity"><img class="lifeSet" id="lifeScape" src="${cityPicture(t)}" alt=""><canvas class="lifeSet" id="lifeTint" aria-hidden="true" hidden></canvas><canvas class="lifeSet" id="lifeFolks" role="img" aria-label="거리를 오가는 사람들"></canvas>
       <div class="lifePlate"><b>${townName(t)}</b><span>${forceDot(T.f)}${forceName(T.f)}${T.gov!==null&&T.gov!==undefined?' · 태수 '+heroes[T.gov].name:''}</span><small>병력 ${T.men.toLocaleString('ko')} · 농업 ${Math.round(T.farm)} · 상업 ${Math.round(T.trade)} · 치안 ${Math.round(T.order)} · 방비 ${Math.round(T.wall)}</small></div>
       ${lifeSpots.map(([k,n,d,x,y])=>`<button class="lifeSpot" data-spot="${k}" style="left:${x}%;top:${y}%"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`}</div>
     <div class="lifeFoot">${task}<button id="lifeNext" class="primary">다음 달 ›</button></div>`

@@ -32,18 +32,19 @@ const townFolk_=(()=>{
     const signs=Object.values(pic.spots).map(([x,y])=>[x*19.2,y*11.52]),out=[];for(const l of pic.lanes)for(const [x,y] of l){if(x<110||x>1810||y<150||y>1100||x<560&&y<230)continue;if(signs.some(([a,b])=>Math.abs(a-x)<118&&y>b-50&&y<b+140)||out.some(q=>Math.abs(q[0]-x)<118&&Math.abs(q[1]-y)<74))continue;out.push([x,y,out.length%2?3:0])}
     return out.sort((a,b)=>Math.hypot(a[0]-960,(a[1]-600)*1.4)-Math.hypot(b[0]-960,(b[1]-600)*1.4))
   }
-  function start(canvas,t,pic){
+  function start(canvas,t,pic,season){
     const ways=pic?pic.lanes:lanes,lens=measure(ways),posts=pic?pic.still:still,nooks=pic?corners(pic):homes,laneOf=i=>pic?Math.floor(Math.pow(rnd(i,t+11),1.5)*ways.length):crowd[i]
     const T=state.life.towns[t],K=phone?.66:1,g=canvas.getContext('2d');canvas.width=1920*K;canvas.height=1152*K
     const n=Math.round((ways.length?clamp((14+lifeTowns[t].size*7)*(.55+T.order/130),12,crowd.length):0)*(phone?.85:1)),men=menIn(t).filter(i=>i!==lead).sort((a,b)=>bondOf(b)-bondOf(a)||a-b).slice(0,Math.min(7,nooks.length)),spots=men.map((id,i)=>({id,x:nooks[i][0],y:nooks[i][1],h:nooks[i][2]}));let last=0
     const tick=now=>{
       if(!canvas.isConnected)return;requestAnimationFrame(tick);if(!sheet||document.hidden||$('#life').hidden||now-last<(phone?55:42)||$('#panel').open&&phone)return;last=now
       const s=now/1000,list=[];for(let i=0;i<n;i++){const kid=i%9===5,q=laneOf(i),p=stroll(i+t*7,ways[q],lens[q],s,kid);list.push([p.y,suit[kid?i%2?'rose':'green':plain[(i*5+t)%plain.length]]*4+p.h,p.f,p.x,p.y,kid?.68:.96+rnd(i,9)*.08])}
-      for(const [i,[x,y,h,who,act]] of posts.entries()){if(!pic&&act!=='hit'&&act!=='hoe'&&i>20&&i%3===t%3)continue;const u=s*.62+rnd(i,2)*9;if(act==='hit'){const base=(who==='guard'?64:68)+h,q=u%2.2;list.push([y,q<1?base:suit[who]*4+h,q<1?Math.floor(q*9.99):8+Math.floor(u)%2,x,y,1])}else if(act==='hoe'){const q=Math.floor(u*2.4)%8;list.push([y,suit[who]*4+h,q<5?q:8,x+Math.sin(u*.22)*16,y+Math.sin(u*.22)*11,.96])}else list.push([y,suit[who]*4+h,8+Math.floor(u)%2,x,y,1])}
+      for(const [i,[x,y,h,who,act]] of posts.entries()){if(season==='겨울'&&act==='hoe'&&!southern.has(cityNo(t)))continue;if(!pic&&act!=='hit'&&act!=='hoe'&&i>20&&i%3===t%3)continue;const u=s*.62+rnd(i,2)*9;if(act==='hit'){const base=(who==='guard'?64:68)+h,q=u%2.2;list.push([y,q<1?base:suit[who]*4+h,q<1?Math.floor(q*9.99):8+Math.floor(u)%2,x,y,1])}else if(act==='hoe'){const q=Math.floor(u*2.4)%8;list.push([y,suit[who]*4+h,q<5?q:8,x+Math.sin(u*.22)*16,y+Math.sin(u*.22)*11,.96])}else list.push([y,suit[who]*4+h,8+Math.floor(u)%2,x,y,1])}
       // A watchman on the wall.
       if(!pic){const u=(s/34)%2,k=u<1?u:2-u;list.push([999,suit.guard*4+(u<1?0:2),Math.floor(s*7)%8,1722+k*170,258+k*128,.9])}
       for(const p of spots)list.push([p.y,suit[looks(p.id)]*4+p.h,8+Math.floor(s*.6+p.id)%2,p.x,p.y,1.1])
       g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,1920,1152);list.sort((a,b)=>a[0]-b[0]);for(const [,row,f,x,y,k] of list)stamp(g,row,f,x,y,k)
+      if(season){for(const [x,y,s,a] of seasonPictures.drift(season,now,season==='겨울'?phone?70:130:phone?22:38)){if(season==='겨울'){g.fillStyle='rgba(255,255,255,.82)';g.beginPath();g.arc(x,y,2.1*s+.6,0,7);g.fill()}else{g.save();g.translate(x,y);g.rotate(a);g.scale(1,.35+.6*Math.abs(Math.sin(a*1.3)));g.fillStyle=season==='봄'?'rgba(255,205,214,.92)':['rgba(214,120,40,.92)','rgba(226,170,60,.92)','rgba(176,70,36,.92)'][Math.round(s*20)%3];g.beginPath();g.ellipse(0,0,season==='봄'?4.6*s:6*s,season==='봄'?3*s:3.6*s,0,0,7);g.fill();g.restore()}}}
       const F=phone?25:17;g.font=`700 ${F}px "Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';for(const p of spots){const name=heroes[p.id].name,w=g.measureText(name).width+16,y=p.y-92-(F-17)/2;g.fillStyle='#1b1409e0';g.beginPath();g.roundRect(p.x-w/2,y-F*.7,w,F*1.4,5);g.fill();g.fillStyle=forceOf(manOf(p.id)?.f)?.color||'#8b8b85';g.fillRect(p.x-w/2+3,y-8,3,16);g.fillStyle='#ffe9b8';g.fillText(name,p.x+2,y)}
     };load().then(()=>requestAnimationFrame(tick))
     canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),k=Math.max(r.width/1920,r.height/1152),x=(e.clientX-r.left-r.width/2)/k+960,y=(e.clientY-r.top-r.height/2)/k+576,p=spots.filter(q=>Math.abs(q.x-x)<52&&y<q.y+16&&y>q.y-112).sort((a,b)=>b.y-a.y)[0];if(p)lifeVisit(p.id)}
