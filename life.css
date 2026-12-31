@@ -181,3 +181,4 @@
 .homeKinds button{min-width:92px}
 .warArts.homeKinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:4px;flex:1.6}
 .warArts.homeKinds button{min-width:0;min-height:42px;padding:4px 7px}.warArts.homeKinds b{font-size:14px}.warArts.homeKinds small{font-size:10.5px;white-space:nowrap}
+.lifeSpot{white-space:nowrap}

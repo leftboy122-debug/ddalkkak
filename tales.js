@@ -125,7 +125,7 @@ async function taleEvent(){
 }
 function initTales(){
   // The films follow quietly once the game itself is safe on the device.
-  navigator.serviceWorker?.ready.then(r=>setTimeout(()=>r.active?.postMessage({films:[...filmPlates].flatMap(k=>[`./assets/film/${k}.webp`,`./assets/film/${k}-m.webp`]).concat([...filmCovers].map(id=>`./assets/film/cover-${id}.webp`))}),9000)).catch(()=>{})
+  navigator.serviceWorker?.ready.then(r=>setTimeout(()=>r.active?.postMessage({films:[...cityAlbum(),...filmPlates].flatMap(k=>k.startsWith('./')?[k]:[`./assets/film/${k}.webp`,`./assets/film/${k}-m.webp`]).concat([...filmCovers].map(id=>`./assets/film/cover-${id}.webp`))}),9000)).catch(()=>{})
   $('#newGame').insertAdjacentHTML('afterend','<button id="taleMode">시나리오</button>')
   $('#taleMode').onclick=taleList
 }
