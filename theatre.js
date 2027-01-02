@@ -218,7 +218,7 @@ function playScene(heading,lines,done,step){
     if(!marks&&id!==null)marks=[[id,56,86]]
     const instant=idx===step&&step>0||matchMedia('(prefers-reduced-motion: reduce)').matches
     const arrival=place==='field'?null:action==='march'?marchOut(cast,motion,instant||!cast.children.length):
-      stageActors(cast,marks||[],id,action,motion,instant,place,intro)
+      stageActors(cast,marks||[],id,action,motion,instant,place,intro,lines[idx].names)
     if(auto)for(const a of motion)a.playbackRate=autoMoveSpeed
     await arrival
     if(closed)return
@@ -358,7 +358,7 @@ function groundMark([who,x,y],place,intro){
   if(slantSets.has(set))return [who,x,Math.round(68-(x-29)*.42)]
   return [who,x,Math.min(63,y-8)]
 }
-async function stageActors(cast,marks,id,action,motion,instant,place,intro){
+async function stageActors(cast,marks,id,action,motion,instant,place,intro,names={}){
   const tilt=$('#stage').dataset.tilt==='true'
   marks=tilt?slantMarks(marks):marks.map(mark=>groundMark(mark,place,intro))
   for(const el of [...cast.children]){
@@ -387,6 +387,7 @@ async function stageActors(cast,marks,id,action,motion,instant,place,intro){
       if(!tilt&&x>100&&route[0][0]<100)route.push([79,63])
       if(!tilt&&place==='army'&&(route[0][0]-50)*(x-50)<0)route.push([50,x>50?51:64])
     }
+    el.querySelector('b').textContent=names[who]||castName(who)
     const [[from,start]]=route
     el.style.left=x+'%'
     el.style.top=y+'%'

@@ -1,7 +1,8 @@
 // Life between battles: scenario scripts, supplies, companions and the people of the town.
 const npcNames={18:'황건군 장수',19:'마을 어른',20:'전령',200:'상인',201:'주막 주인',202:'대장장이',203:'노파',204:'피난민',205:'서생',206:'점술가',207:'병사',208:'아낙',209:'어부'}
 // Passing characters borrow a townsman's face and keep their own name.
-const passing={장저:207,환관:205,한현:200,포신:207,하후패:207}
+const passing={장저:207,환관:205,한현:200,포신:207,하후패:207,
+  장춘화:208,단이:201,'문지기 노인':206,사마랑:38,사마부:33,최염:54,조상:100,하안:90,조방:61,장제:36,환범:35,진군:92,신비:128,관구검:27,맹달:66,신의:70,이승:205,왕릉:67,헌제:151,왕필:29,강단:110,위평:30,가허:28,장정:29,진규:50}
 const womenIds=new Set(Array.from({length:16},(_,i)=>133+i))
 const isWoman=id=>womenIds.has(id)||[201,203,208].includes(id)
 // Korean particles depend on whether the name ends in a consonant.
@@ -44,6 +45,8 @@ function parseScript(text,fallback='court'){
   close()
   for(const g of groups){
     const cast=[...new Set(g.filter(l=>l[1]!==null).map(l=>l[1]))]
+    // Whoever lends a face here carries the name of the part on the plate overhead.
+    const names={};for(const l of g){if(l.alias)names[l[1]]=l.alias;l.names=names}
     const n=Math.min(5,cast.length),spots=[[50],[38,62],[32,50,68],[29,43,57,71],[29,39.5,50,60.5,71]][n-1]
     const first=cast.map(id=>g.findIndex(l=>l[1]===id))
     g.forEach((line,i)=>{

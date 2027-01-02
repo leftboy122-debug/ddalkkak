@@ -11,7 +11,7 @@ const usualSets={
 }
 // Battles and journeys remembered for their weather or their ground.
 const famousSets={
-  광종:{valley:['plain'],army:['plain']},호로관:{valley:['blaze'],army:['iso-camp'],court:['tent']},형양:{valley:['blaze'],court:['tent']},평원:{valley:['paddy'],village:['paddy']},북해:{valley:['coast']},서주:{valley:['harbor'],village:['hamlet']},
+  광종:{valley:['plain'],army:['plain']},하내:{valley:['paddy'],army:['plain']},호로관:{valley:['blaze'],army:['iso-camp'],court:['tent']},형양:{valley:['blaze'],court:['tent']},평원:{valley:['paddy'],village:['paddy']},북해:{valley:['coast']},서주:{valley:['harbor'],village:['hamlet']},
   소패:{valley:['night']},하비:{valley:['harbor'],court:['tent'],army:['harbor']},백마:{army:['plain'],valley:['plain']},여남:{valley:['forest']},박망:{valley:['blaze','forest'],hut:['snow'],army:['forest']},
   강하:{hut:['snow'],valley:['snow'],ferry:['harbor']},장판:{valley:['plain'],village:['plain'],army:['plain']},적벽:{war:['deck'],valley:['blaze'],camp:['harbor','night'],ferry:['harbor'],court:['tent']},
   강릉:{valley:['harbor'],court:['tent']},성도:{valley:['cliff'],court:['tent','palace']},강주:{valley:['cliff']},파서:{valley:['cliff']},낙성:{valley:['cliff']},부성:{valley:['cliff']},
