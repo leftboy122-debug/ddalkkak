@@ -1,4 +1,4 @@
-const version = '21.1'
+const version = '21.2'
 const cacheName = 'dowon-v'+version+'-classic'
 const art = ['army','earth','ferry','fort','keep','valley','camp']
 const assets = ['./','./index.html','./chronicle.css','./stage.css','./assets/standard.svg','./brush.woff2','./sessions.js','./actors.js','./atlas.js','./campaign.js','./chronicle.js','./domain.js','./figures.js','./theatre.js','./game.js','./battle.js','./myeongjo.woff2','./app.webmanifest','./icon.png',...art.map(id=>`./assets/${id}.webp`)]

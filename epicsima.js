@@ -1652,6 +1652,6 @@ const simaTale=`
       arcs.push({year:+year,place,task,foe,title,crisis,after,rivals:rivals.split(' ').filter(Boolean),event:{turn:+m[1],kind:m[2],who:m[3],words:m[4]},script:{before,plan,after:end,join}})
     }
   }
-  stories[id]={base:'하내',team:[who('조비'),who('장합')],opening:'온현의 마당에 책이 널려 있었다. 천하가 사람을 부르는 해에, 한 젊은이는 방 안에 누워 눈을 감고 있었다. 그는 아주 건강했다.',arcs,acts,lively:true}
+  stories[id]={base:'하내',team:[who('조비'),who('장합')],opening:'온현의 마당에 책이 널려 있었다. 천하가 사람을 부르는 해에, 한 젊은이는 방 안에 누워 눈을 감고 있었다. 그는 아주 건강했다.',arcs,acts}
   epilogues[id]=['이름 없는 산','수양산에는 봉분도 비석도 없다. 온현의 못에서는 해마다 거북이 한 마리가 볕을 쬐러 올라왔다. 아이들이 아무리 불러도 나오지 않다가, 잊고 있으면 어느새 나와 있었다.','사마의는 모든 성의 장부를 마당에 널어 말렸다. 소나기가 오자 병사도 재상도 맨발로 뛰어나와 책을 안았다. 그날은 아무도 꾀병을 부리지 않았다.']
 })()

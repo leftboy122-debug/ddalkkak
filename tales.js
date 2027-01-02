@@ -101,18 +101,16 @@ function taleFinale(){
   state.films?.e?card():playTale('e',s.end,card)
 }
 // ---------------------------------------------------------------- on the battlefield
-// Scenarios, and the hero stories marked as lively, bring their rivals and turning points onto the field.
-const lively=()=>isStory()&&(state.tale||storyNow().lively)
 // Named rivals stand among the enemy ranks.
 function taleRivals(){
-  const list=lively()?currentArc().rivals:[];if(!list.length)return
+  const list=isStory()?currentArc().rivals||[]:[];if(!list.length)return
   const line=units.filter(u=>u.enemy&&!u.boss)
   list.forEach((name,i)=>{const u=line[i],id=idOf(name);if(!u)return;if(id<0){Object.assign(u,{name,named:true,hp:u.hp+14,max:u.max+14,attack:u.attack+2});return}const h=heroes[id];Object.assign(u,{name,id,role:h.role,named:true,hp:u.hp+18,max:u.max+18,attack:u.attack+3,defense:(h.role==='방패병'?16:10)+difficulty()+1,move:h.role==='기병'?7:5})})
 }
 const eventNames={fire:'화공',flood:'수공',aid:'원군',fear:'적진 혼란',blow:'위기'}
 // The turning point of the battle, once, at the start of its turn.
 async function taleEvent(){
-  const e=lively()&&currentArc().event;if(!e||round!==e.turn)return
+  const e=isStory()&&currentArc().event;if(!e||round!==e.turn)return
   const foes=alive(true),ours=alive(false),boss=chief()
   if(e.kind==='fire'||e.kind==='flood')for(const u of foes){const n=Math.round(u.max*(u===boss?.18:.30));u.hp=Math.max(1,u.hp-n);battleEffects.show(u,u,e.kind==='fire'?'화계':'낙뢰',-n);if(e.kind==='flood')u.stunned=true}
   if(e.kind==='aid')for(const u of ours){const n=Math.min(40,u.max-u.hp);u.hp+=n;u.attack+=5;battleEffects.show(u,u,'고무',n)}
